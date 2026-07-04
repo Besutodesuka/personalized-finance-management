@@ -10,6 +10,7 @@ from routers import (
     dashboard,
     expenses,
     export,
+    insurance,
     master_wallet,
     subscriptions,
     wallets,
@@ -30,7 +31,7 @@ migrate_schema()
 migrate_json()
 seed_defaults()
 
-for module in (wallets, categories, expenses, subscriptions, master_wallet, dashboard, chat, export):
+for module in (wallets, categories, expenses, subscriptions, master_wallet, dashboard, chat, export, insurance):
     app.include_router(module.router)
 
 

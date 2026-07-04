@@ -9,6 +9,7 @@ const NAV = [
   { href: '/expenses', icon: '📋', label: 'Expenses' },
   { href: '/wallets', icon: '👛', label: 'Wallets' },
   { href: '/subscriptions', icon: '🔁', label: 'Subscriptions' },
+  { href: '/insurance', icon: '🛡️', label: 'Insurance' },
   { href: '/categories', icon: '🏷️', label: 'Categories' },
   { href: '/chat', icon: '🤖', label: 'AI Chat' },
 ]

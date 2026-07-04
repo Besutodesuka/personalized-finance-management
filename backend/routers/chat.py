@@ -10,6 +10,11 @@ from fastapi.responses import StreamingResponse
 from config import CHAT_THINK, MODEL_NAME, VLLM_URL
 from db import get_db, insert, new_id, row_to_dict, update
 from models import ChatMessage
+from routers.insurance import (
+    CLAIM_STATUSES,
+    ValidationError,
+    create_policy_record,
+)
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -183,6 +188,79 @@ CHAT_TOOLS = [
     {
         "type": "function",
         "function": {
+            "name": "add_insurance_policy",
+            "description": (
+                "Add an insurance policy to the Protection Vault. Auto-creates a linked "
+                "recurring subscription for the premium. IMPORTANT tax rules (Thailand): "
+                "tax_deductible defaults OFF. Only life/health/pension may be tax-deductible. "
+                "travel/auto/gadget/home are NEVER tax-deductible. For accident policies, set "
+                "tax_deductible only with an explicit tax_deductible_amount (the health portion) "
+                "and a tax_deduction_bucket."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "type": {"type": "string", "enum": ["health", "life", "accident", "travel", "auto", "gadget", "home", "pension"]},
+                    "insurer": {"type": "string", "description": "Insurer name (e.g. 'AIA')"},
+                    "premium": {"type": "number", "description": "Premium in THB per billing cycle"},
+                    "billing_cycle": {"type": "string", "enum": ["monthly", "yearly"], "description": "Default yearly."},
+                    "policy_number": {"type": "string"},
+                    "renewal_date": {"type": "string", "description": "YYYY-MM-DD"},
+                    "coverage_amount": {"type": "number", "description": "Sum insured in THB"},
+                    "beneficiary": {"type": "string"},
+                    "tax_deductible": {"type": "boolean", "description": "Default false. Only life/health/pension (or accident w/ amount)."},
+                    "tax_deduction_bucket": {"type": "string", "enum": ["life", "health_self", "health_parent", "pension"]},
+                    "tax_deductible_amount": {"type": "number", "description": "Qualifying portion (required for accident)."},
+                    "wallet_name": {"type": "string", "description": "Wallet to charge the premium to. Default: first wallet."},
+                    "notes": {"type": "string"},
+                },
+                "required": ["type", "insurer", "premium"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_insurance",
+            "description": "List insurance policies with their IDs, type, premium and tax status.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "include_inactive": {"type": "boolean", "description": "Include soft-deleted policies. Default false."},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "log_insurance_claim",
+            "description": "Log a claim against an insurance policy.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "policy_id": {"type": "string", "description": "ID of the policy"},
+                    "date": {"type": "string", "description": "Claim date YYYY-MM-DD"},
+                    "amount_claimed": {"type": "number"},
+                    "amount_paid": {"type": "number"},
+                    "status": {"type": "string", "enum": ["submitted", "approved", "paid", "rejected"]},
+                    "notes": {"type": "string"},
+                },
+                "required": ["policy_id", "date"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "next_renewals",
+            "description": "List upcoming insurance renewals, soonest first.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "set_wallet_budget",
             "description": "Set the monthly budget limit of a single wallet to an exact amount.",
             "parameters": {
@@ -347,6 +425,70 @@ def _execute_tool(name: str, args: dict) -> dict:
                 "LEFT JOIN wallets w ON s.wallet_id=w.id"
             )]
         return {"ok": True, "action": "list_subscriptions", "subscriptions": rows}
+
+    if name == "add_insurance_policy":
+        # Resolve wallet_name -> wallet_id (the router helper expects an id).
+        data = dict(args)
+        wallet_name = data.pop("wallet_name", None)
+        with get_db() as conn:
+            if wallet_name:
+                wallet = _find_wallet(conn, wallet_name)
+                if not wallet:
+                    return {"ok": False, "error": f"Wallet '{wallet_name}' not found"}
+                data["wallet_id"] = wallet["id"]
+            try:
+                # Reuses the SAME guardrails as the HTTP route (FR-19).
+                policy = create_policy_record(conn, data)
+            except ValidationError as e:
+                return {"ok": False, "error": str(e)}
+        return {"ok": True, "action": "add_insurance_policy", "id": policy["id"],
+                "type": policy["type"], "insurer": policy["insurer"],
+                "premium": policy["premium"], "tax_deductible": policy["tax_deductible"]}
+
+    if name == "list_insurance":
+        include_inactive = bool(args.get("include_inactive"))
+        sql = "SELECT * FROM insurance_policies"
+        if not include_inactive:
+            sql += " WHERE active = 1"
+        with get_db() as conn:
+            rows = [row_to_dict(r) for r in conn.execute(sql)]
+        return {"ok": True, "action": "list_insurance", "policies": rows}
+
+    if name == "log_insurance_claim":
+        policy_id = args["policy_id"]
+        status = args.get("status", "submitted")
+        if status not in CLAIM_STATUSES:
+            return {"ok": False, "error": f"Invalid status '{status}'"}
+        with get_db() as conn:
+            if not conn.execute(
+                "SELECT 1 FROM insurance_policies WHERE id=?", (policy_id,)
+            ).fetchone():
+                return {"ok": False, "error": f"Policy {policy_id} not found"}
+            cid = new_id()
+            insert(conn, "insurance_claims", {
+                "id": cid, "policy_id": policy_id, "date": args["date"],
+                "amount_claimed": args.get("amount_claimed"),
+                "amount_paid": args.get("amount_paid"),
+                "status": status, "notes": args.get("notes"),
+            })
+        return {"ok": True, "action": "log_insurance_claim", "id": cid,
+                "policy_id": policy_id, "status": status}
+
+    if name == "next_renewals":
+        today_d = datetime.now().date()
+        with get_db() as conn:
+            rows = [row_to_dict(r) for r in conn.execute(
+                "SELECT * FROM insurance_policies "
+                "WHERE active = 1 AND renewal_date IS NOT NULL AND renewal_date != '' "
+                "ORDER BY renewal_date ASC"
+            )]
+        for p in rows:
+            try:
+                from datetime import date as _date
+                p["days_until_renewal"] = (_date.fromisoformat(p["renewal_date"]) - today_d).days
+            except (ValueError, TypeError):
+                p["days_until_renewal"] = None
+        return {"ok": True, "action": "next_renewals", "renewals": rows}
 
     if name == "set_wallet_budget":
         wallet_name = args.get("wallet_name", "")

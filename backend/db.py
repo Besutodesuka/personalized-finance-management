@@ -118,6 +118,35 @@ def init_db():
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_chat_seq ON chat_messages (seq);
+            CREATE TABLE IF NOT EXISTS insurance_policies (
+                id TEXT PRIMARY KEY,
+                type TEXT NOT NULL,                 -- health|life|accident|travel|auto|gadget|home|pension
+                insurer TEXT NOT NULL,
+                policy_number TEXT,
+                premium REAL NOT NULL,
+                billing_cycle TEXT DEFAULT 'yearly',
+                renewal_date TEXT,                  -- YYYY-MM-DD
+                coverage_amount REAL,               -- sum insured
+                beneficiary TEXT,
+                deductible REAL,                    -- policy excess (NOT the tax field)
+                tax_deductible INTEGER DEFAULT 0,   -- 0 = protection-only (DEFAULT); 1 = PIT-deductible
+                tax_deduction_bucket TEXT,          -- life|health_self|health_parent|pension|null
+                tax_deductible_amount REAL,         -- portion that qualifies (e.g. health part of a PA rider)
+                subscription_id TEXT,               -- auto-created recurring bill
+                document_path TEXT,                 -- local file under DATA_DIR/files
+                notes TEXT,
+                active INTEGER DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS insurance_claims (
+                id TEXT PRIMARY KEY,
+                policy_id TEXT NOT NULL,
+                date TEXT NOT NULL,
+                amount_claimed REAL,
+                amount_paid REAL,
+                status TEXT DEFAULT 'submitted',    -- submitted|approved|paid|rejected
+                notes TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_claims_policy ON insurance_claims (policy_id);
         """)
         # idx_chat_session is created in migrate_schema, after the session_id
         # column is guaranteed to exist — legacy DBs predate that column, so

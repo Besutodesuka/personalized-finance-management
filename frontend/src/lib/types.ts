@@ -34,6 +34,50 @@ export interface Subscription {
   active: boolean
 }
 
+export type InsuranceType =
+  | 'health'
+  | 'life'
+  | 'accident'
+  | 'travel'
+  | 'auto'
+  | 'gadget'
+  | 'home'
+  | 'pension'
+
+export type TaxDeductionBucket = 'life' | 'health_self' | 'health_parent' | 'pension'
+
+export interface InsurancePolicy {
+  id: string
+  type: InsuranceType
+  insurer: string
+  policy_number: string | null
+  premium: number
+  billing_cycle: 'monthly' | 'yearly'
+  renewal_date: string | null
+  coverage_amount: number | null
+  beneficiary: string | null
+  deductible: number | null
+  tax_deductible: 0 | 1
+  tax_deduction_bucket: TaxDeductionBucket | null
+  tax_deductible_amount: number | null
+  subscription_id: string | null
+  document_path: string | null
+  notes: string | null
+  active: boolean
+}
+
+export type ClaimStatus = 'submitted' | 'approved' | 'paid' | 'rejected'
+
+export interface InsuranceClaim {
+  id: string
+  policy_id: string
+  date: string
+  amount_claimed: number | null
+  amount_paid: number | null
+  status: ClaimStatus
+  notes: string | null
+}
+
 export interface MasterWallet {
   balance: number
 }
