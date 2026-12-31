@@ -1,0 +1,230 @@
+# Expense: personal finance app
+
+**Last updated:** 2026-12-31 · **Stage:** Build (first slice)
+
+How this file works: the owner talks freely. Anything that sounds like a requirement is
+repeated back first, and becomes `[CONFIRMED]` only after the owner says yes. Existing code
+and `FEATURES.md` are not requirements; they are candidates until confirmed here.
+
+Markers: `[CONFIRMED]` owner agreed · `[DRAFT]` written, not agreed · `[ASSUMED]` inferred · `[EMPTY]` not started
+
+---
+
+## 1. Problem [DRAFT]
+
+**Problem statement:** The app is unmaintained and does not match how the owner actually lives
+(owner, 2026-12-26). Money leaves through two banks and one credit card, and no single place shows
+all of it. Seeing real spending, the current card debt, and what the last card payment was for takes
+manual digging every month.
+
+**If we do nothing:** Not known yet.
+
+---
+
+## 2. Discovery [DRAFT]
+
+**Evidence gathered:**
+
+| Date | Source | What we learned |
+|---|---|---|
+| 2026-12-26 | Owner | The repo is unmaintained and does not fit their lifestyle. |
+| 2026-12-26 | Owner | Uses a slip-reading app (heard as "Myojo", probably เหมียวจด / MeowJot `[ASSUMED]`). It picks up bills and slips saved on the iPhone when a transaction completes. Not every transaction saves one, so it misses some. |
+| 2026-12-26 | Owner | Card debt and payment updates arrive only by SMS or a live status. The owner knows of no API or MCP. |
+| 2026-12-26 | Main checkout | The importer treats each statement row as an expense (money out) or income (money in). It has no "transfer between my own accounts" kind, so a Krungthai to Bangkok Bank transfer would count as spending in one import and income in the other. |
+| 2026-12-26 | Bangkok Bank website | Credit card e-statements can be requested in the mobile banking app, free, sent by email as an encrypted PDF. |
+| 2026-12-26 | Main checkout | The latest work (2026-08-31, uncommitted) is statement import, income and cash flow. |
+
+**Personal details:** how the owner's money moves, and facts from their own books, are kept outside this public
+repository, in `PRODUCT.private.md` next to the books.
+
+**Pains (not ranked by the owner yet):**
+
+- Spending is scattered, and the slip app is incomplete.
+- Moving money between own accounts hides what was actually spent.
+- The card's current debt is not visible in one place.
+- It is unclear which product a card payment or installment was for.
+- The current charts plot money in against money out and say nothing useful: not which card round the money belongs to, what was carried over, whether installments are finished, or whether interest was charged. (Owner, 2026-12-27.)
+
+**UX research (2026-12-27, a short web search, not a study):**
+
+| Finding | What we do with it | Source |
+|---|---|---|
+| Copilot Money's main chart is this month's running total against last month, with last month spread evenly | Draw this round's running total against the previous round's real curve, by day of the round | help.copilot.money, article 6282850 |
+| The minimum payment can act as an anchor that pulls repayments down | Show the full amount due first, and the minimum only as small text | Keys and Wang, NBER w22742 (read as a search excerpt) |
+| Lead with the finding, then show the chart as its proof | Every panel's title states the finding in words and baht | Design community post, weak evidence |
+
+---
+
+## 3. Requirements
+
+Outcome and constraints only, no design.
+
+| ID | Requirement | Status | Source |
+|---|---|---|---|
+| R1 | See actual spending and behaviour for a month in one place, across both banks and the credit card, without digging. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R2 | Moving money between own accounts, and paying the card bill, does not count as spending. The purchase itself counts, once. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R3 | See the up-to-date credit card debt for the current billing round. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R4 | See what the last round's card payment was for, including which product each installment (ค่าผ่อน) belongs to. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R5 | See spending by type: food, entertainment, gifts, investment, health, self-care. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R6 | Work without any bank API, from what the owner already receives: slips, SMS and statements. A transaction seen in two sources counts once. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R7 | See how the salary was split: parents, emergency fund, investment, card, and the rest. | `[DRAFT]` | From the owner's description, 2026-12-27 |
+| R8 | "A month" is a card round: the day after last month's cut-off to this month's cut-off (about the 18th). It is named after the month it ends in. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R9 | Upload the statement PDFs exported from the bank apps (Krungthai account, Bangkok Bank credit card) and have the app read them and update the expenses. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R10 | The AI that processes a PDF is a selectable provider. Claude, called through the Claude Code CLI, is the default. A local model stays available as an option. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R11 | For each card round, see: carried over from last round, new purchases, installments, interest and fees, whether it was paid in full, and which installments are finished. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R12 | Compare this round with the previous one, so a change in behaviour is visible. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R13 | Runs on localhost first, and the owner can open it over Tailscale to test. Hosting (heard as "file base", probably Firebase `[ASSUMED]`) comes later. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R14 | While a statement is read, show real progress: how many transactions have been read, out of about how many, and the latest one. Never an estimate from the clock. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R15 | While checking a statement, see the original pages beside the rows that were read, in the order of the file. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R16 | The local model is Qwen4, with reasoning on, for both statements and chat. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R17 | Scan saved expenses that have no category, suggest one for each payee with the local model, and change nothing until the owner has reviewed it. A choice the owner makes is remembered for that payee, in the same place as for statements. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R18 | Find monthly and yearly charges, tag those expenses, and show for each subscription the total paid, price changes and missed charges. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R19 | AI chat is not a tab. It opens on every page, reads what that page shows, and can make changes there. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R20 | The app's API is available as AI tools, chosen with a decorator, for the chat and for MCP clients. | `[CONFIRMED]` | Owner, 2026-12-31 |
+| R21 | At least 16 starting categories that fit an office worker and software engineer, with family, gifts, social and health. | `[CONFIRMED]` the 26 names in the plan; the owner can add and delete them | Owner by voice, 2026-12-31 |
+| R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+| R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+| R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+
+R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
+
+**Acceptance criteria for the first slice:**
+
+| ID | Given | Expect |
+|---|---|---|
+| R2 | A Krungthai transfer to the owner's Bangkok Bank account | It is stored as a transfer and does not change the round's spending |
+| R6 | The same PDF uploaded twice, or two statements that overlap | The second PDF is refused; overlapping rows arrive marked as duplicates and unticked. Two real, identical purchases on one day both count |
+| R8 | Purchases dated 18 Dec and 19 Dec | They fall in the December and January rounds |
+| R8 | A card line billed in the statement closing 18 Dec, dated earlier | It belongs to the December round |
+| R6 | The same card month exported again as a different file | It is refused, so the bill is not counted twice |
+| R11 | An installment printed with its original purchase date every month | Each month counts; it is not taken for a duplicate |
+| R12 | Only one of the two statements was uploaded | The overview says which one is missing |
+| R9 | A card statement whose lines do not add up to its printed total | The review screen says so and shows the difference |
+| R9 | A wrong PDF password | A clear message at once; nothing is stored |
+| R10 | Claude fails or is missing | A clear message; no silent fallback to another provider |
+| R14 | A card PDF with 24 dated lines, 14 of them read | "14 of about 24", the 14th transaction, and the time so far |
+| R14 | Nothing read yet, or a PDF whose lines cannot be counted | A moving bar with the time so far, and no invented percentage |
+| R15 | The rows were added, the statement was deleted, or the app restarted | The original is gone from memory, and the page says how to see it again |
+| R9 | The AI copies a Buddhist year as printed (2569) | The app converts it, so the round is December 2026 |
+| R11 | A 12,000 baht bill, and 12,000 baht of payments on the next statement | "Paid in full" |
+| R11 | A 12,000 baht bill, and 5,000 baht of payments on the next statement | "Partly paid", 7,000 baht carried over |
+| R11 | An installment line numbered 10 of 10 | Shown as finished |
+| R12 | A round whose data stops on day 12 | It is compared with the previous round's first 12 days, not the whole round |
+| R2 | A saved expense that was a move to the owner's own account | In the review it can become a transfer; it leaves spending and stays in the books |
+| R9 | A savings account statement uploaded as a credit card | It is read as a bank account, not as a card with purchases |
+| R17 | Suggestions are shown and the page is closed | Nothing changed |
+| R17 | The model is not sure, for example a transfer to a person | No category is suggested; the owner picks |
+| R18 | A month without a charge, and no statement that covers it | "No statement", not "missed" |
+| R18 | A price that changes once | The date, the old price and the new price are shown |
+
+**Explicitly not wanted:** Nothing recorded yet.
+
+---
+
+## 4. Feasibility [DRAFT]
+
+**Riskiest unknown:** whether the sources together cover every transaction, without a bank API.
+
+**Candidate sources (options, not requirements):**
+
+| Source | Good for | Weak point | Checked? |
+|---|---|---|---|
+| Bank and card statement PDF | Complete record once a month | Late: arrives after the round closes | Bank statement import exists in uncommitted code. The credit card layout, and whether it names installment products, are not checked. |
+| Bank SMS, forwarded by an iPhone Shortcuts automation | Card debt between statements | Needs setup on the phone; the text format is unknown | Not tested |
+| Slip images or the slip app | Who was paid, and why | Not every transaction saves a slip | No export feature found in a quick search; not confirmed |
+
+**Suggested direction:** statements as the complete record, SMS for the current round, slips for detail.
+
+**Cheap checks before any build:**
+
+1. Open one credit card e-statement: does it name each installment's product and remaining months?
+2. Forward one bank SMS with an iPhone Shortcuts automation: does it run without a tap?
+
+## 5. Business Case [EMPTY]
+
+## 6. MVP Slice [EMPTY]
+
+## 7. Architecture & NFRs [DRAFT]
+
+**Decisions:**
+
+### ADR-001: Statements are read with Claude through the Claude Code CLI (2026-12-27)
+
+- **Context:** A local model uses a lot of the machine and heats it up, and its quality is not proven. The owner already pays for a Claude subscription.
+- **Decision:** The backend runs `claude -p` with no tools, no settings, no saved session and a fixed output schema. The provider is chosen for each upload: `claude` (default) or `local` (see ADR-003).
+- **Consequences:** The README's "nothing is sent to any cloud" no longer holds for statement uploads that use Claude. The PDF is decrypted locally; the password and the file are never sent or saved. Long numbers are masked to their last 4 digits before sending. Names and addresses printed on a card statement are still sent. The backend must run on the Mac itself, not in Docker, because it uses the signed-in Claude CLI.
+
+### ADR-003: The local model is Qwen4 on llama.cpp (2026-12-31)
+
+- **Context:** `gpt-oss-20b` on Ollama worked. Qwen4 squeezed to 2 bits is about twice as fast at writing and as accurate on the made-up tests, but Ollama could not hold it in memory.
+- **Decision:** `run.sh` starts `llama-server`, which reads the model's 11.5 GB n-gram table from disk. The model loads at the first question and leaves memory after 5 idle minutes. The app talks to it in the OpenAI format, which Ollama also speaks, so `gpt-oss-20b` stays available by changing two settings. Reasoning is on (level "low").
+- **Consequences:** The first question after a pause waits about 13 seconds. The model needs about 13 GB while in use. Reasoning makes a card statement take about 51 seconds instead of 26; on bank statements it stops transfers to people from being hidden as the owner's own.
+
+### ADR-002: Read tables with code, and meaning with AI (2026-12-27)
+
+- **Context:** The Krungthai layout is already read exactly by code: on a real statement, every running balance matched.
+- **Decision:** For bank accounts, code reads the rows and Claude only decides what each row is. For credit cards, Claude reads the text. Both are checked with arithmetic against the statement's own totals, and the owner reviews the rows before they count.
+
+### ADR-003: Installments count month by month (2026-12-27) `[ASSUMED]`
+
+- **Decision:** An installment counts as spending in the round that bills it, not in full on the purchase day. The owner was asked and has not objected; easy to change.
+
+**Non-functional requirements:**
+
+| Attribute | Target | Source of the number |
+|---|---|---|
+| Privacy | PDF and password never saved to disk. The PDF stays in memory until its rows are added or deleted, or the app stops; app reachable only from localhost and the owner's tailnet | Owner asked for localhost and Tailscale |
+| Access control | None inside the app. Anyone on the tailnet can open it | Accepted for the test stage only; needed before any public hosting |
+
+## 8. Backlog & Roadmap [EMPTY]
+
+---
+
+## 9. Risks & Open Questions [DRAFT]
+
+**Risk register:**
+
+| Logged | Risk | Impact | Likelihood | Mitigation | Status |
+|---|---|---|---|---|---|
+| 2026-12-27 | No real Bangkok Bank card statement has been read yet; the reader is tested on made-up ones | Wrong or missing rows on the first real file | Medium | Arithmetic check and review screen before anything counts | Open |
+| 2026-12-27 | The local model is weaker: `gpt-oss-20b` read one made-up card statement in about 48 seconds (Claude: 12), with a correct total but installments marked as purchases | Wrong row types with the local option | Medium | Claude is the default; the printed n/N now decides installments; review screen | Open |
+| 2026-12-27 | The MoE model `qwen4:35b-a3b` was tried as the local model and rejected. In Ollama it ran the Mac (32 GB) out of memory. On the colibri C engine (12 GB limit) it read the same statement correctly, but in 371 seconds, and one chat turn took 197 seconds (`gpt-oss-20b`: 22) and said an expense was recorded when it was not | A slow or untrue local option | Low | Replaced by the squeezed version below | Closed |
+| 2026-12-31 | The same model squeezed to 2 bits (Unsloth `UD-IQ2_XXS`, llama.cpp, its 11.5 GB n-gram table left on disk) does fit: 12.9 GB of memory. On one made-up test set (a 24-line card statement, 12 bank rows, 8 transfers to people, 5 chat requests) it read the card in 25.5 s (`gpt-oss-20b`: 46 to 48), both with every line, category and total right, and both did all 5 chat requests. Without thinking it marked some transfers to people as the owner's own, which hides spending; with light thinking it did not (13 s for the bank rows, `gpt-oss-20b`: 17 to 25) | Hidden spending if used without thinking on bank rows | Medium | Connected with reasoning on (ADR-003) | Closed |
+| 2026-12-31 | With Docker's virtual machine holding about 20 GB, loading `gpt-oss-20b` once drove this Mac to critical memory | The local model fails or the Mac slows down | Medium | Lower Docker's memory limit, or close it, before using a local model | Open |
+| 2026-12-31 | Krungthai lines name only a bank and an account number for most payees, so the model cannot tell what was bought | Suggestions stay mostly empty until the owner names each payee once, or uploads the card's monthly e-statement | High | Choices are remembered per payee | Open |
+| 2026-12-31 | A moved transfer or a wrong subscription tag cannot be undone in the app | The owner must fix it by hand | Medium | Change list with undo, in the plan for R19 | Open |
+| 2026-12-26 | The statement import, income and cash flow work exists only as uncommitted files in the main checkout | Work is lost | Medium | Commit it to a branch | Open |
+
+**Open questions:**
+
+| # | Question | Owner | How we'll find out |
+|---|---|---|---|
+| Q1 | Are the amounts for parents, emergency fund and investment fixed each month, or a share of the salary? | Owner | Conversation |
+| Q2 | Why did use stop after August 2026? | Owner | Conversation |
+| Q3 | What decision should the app help with? | Owner | Conversation |
+| Q4 | Do the wallet budgets match how the owner thinks about money? | Owner | Conversation |
+| Q5 | Is the slip app เหมียวจด (MeowJot)? | Owner | Conversation |
+| Q7 | Confirm ADR-003: installments count month by month. | Owner | Conversation |
+| Q8 | How fresh must the card debt be: the same minute, the same day, or weekly? | Owner | Conversation |
+| Q9 | Does the Bangkok Bank card statement name the product and the installment number? | Owner | First real PDF |
+| Q10 | R3 needs data newer than the last statement. Is SMS forwarding from the iPhone acceptable? | Owner | After the first slice |
+
+---
+
+## 10. Measurement [EMPTY]
+
+---
+
+## Changelog
+
+| Date | Change |
+|---|---|
+| 2026-12-26 | Created. Recorded evidence from the owner, the local database and the main checkout. No requirements confirmed yet. |
+| 2026-12-26 | Added the owner's money flow, draft requirements R1 to R6, candidate data sources and questions Q5 to Q8. Q1 narrowed. |
+| 2026-12-27 | Owner confirmed R1 to R6. Added R7 to R13, acceptance criteria, UX research, ADR-001 to ADR-003 and Q9 to Q10. Q6 answered by R8. Stage moved to Build. |
+| 2026-12-27 | Built the first slice: statement upload and review, and the card-round overview. Added acceptance criteria for repeated card statements, repeated installments and missing statements. R3 between statements is not built (Q10). |
+| 2026-12-27 | Added R14, progress while a statement is read. Tried and rejected `qwen4:35b-a3b` as the local model. |
+| 2026-12-31 | Card reader now tells the AI the allowed categories; a local model left them all empty before. Compared `gpt-oss-20b` with a squeezed `qwen4:35b-a3b`. |
+| 2026-12-31 | Qwen4 on llama.cpp replaced `gpt-oss-20b` as the local model (R16, ADR-003). Added R15, the original pages on the check screen. Buddhist years are now converted by code. |
+| 2026-12-31 | Moved personal details out of this file, because the repository is public. R19 to R24 confirmed by the owner. |
+| 2026-12-31 | Built R17 and R18, transfers for saved expenses (R2), and reading a savings statement that was uploaded as a card (R9). Added R19 to R24 as drafts, with the plan in `docs/plans/2026-12-31-chat-and-tools-on-every-page.md`. |
