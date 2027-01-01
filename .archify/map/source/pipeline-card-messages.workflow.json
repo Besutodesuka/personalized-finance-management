@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "d7623fcb1fd7d243e72de3ca64dbe89c8c60d8aa",
+   "revision": "af23982e19f1bde3ad9d2b9c6310fbc3aac91b58",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -244,8 +244,8 @@
    "sources": [
     {
      "path": "backend/routers/card.py",
-     "line": 26,
-     "end_line": 99
+     "line": 27,
+     "end_line": 105
     }
    ],
    "detail": "One round closes on the 18th. The bill takes the place of the SMS when it is imported."
@@ -356,8 +356,8 @@
    "citations": [
     {
      "path": "backend/routers/card.py",
-     "line": 39,
-     "end_line": 39
+     "line": 40,
+     "end_line": 40
     }
    ]
   },
