@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "3968eaf9deabdef81c26be3ce58496e1d5e0a1f2",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -33,18 +33,35 @@
   }
  ],
  "mainPath": [
+  "start",
   "sender",
   "filter",
-  "parse",
   "new",
   "category",
   "expense"
  ],
  "nodes": [
   {
+   "id": "start",
+   "lane": "app",
+   "col": 0,
+   "type": "backend",
+   "icon": "clock",
+   "label": "keep_reading()",
+   "sublabel": "At start, then every 5 min",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ],
+   "detail": "Nothing runs while the app is off. Each read takes all messages again."
+  },
+  {
    "id": "sender",
    "lane": "mac",
-   "col": 0,
+   "col": 1,
    "type": "backend",
    "icon": "mail",
    "label": "Read one sender",
@@ -52,8 +69,8 @@
    "sources": [
     {
      "path": "backend/read_card_messages.swift",
-     "line": 24,
-     "end_line": 26
+     "line": 21,
+     "end_line": 23
     }
    ],
    "detail": "Opens the database of Messages read-only and asks for this sender alone."
@@ -61,7 +78,7 @@
   {
    "id": "filter",
    "lane": "mac",
-   "col": 1,
+   "col": 2,
    "type": "backend",
    "icon": "filter",
    "label": "Keep card purchases",
@@ -75,22 +92,6 @@
    ]
   },
   {
-   "id": "parse",
-   "lane": "app",
-   "col": 2,
-   "type": "backend",
-   "icon": "doc",
-   "label": "parse()",
-   "sublabel": "Card, shop, price, time",
-   "sources": [
-    {
-     "path": "backend/card_messages.py",
-     "line": 12,
-     "end_line": 20
-    }
-   ]
-  },
-  {
    "id": "new",
    "lane": "app",
    "col": 3,
@@ -100,9 +101,14 @@
    "sublabel": "Each SMS counts once",
    "sources": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 30,
-     "end_line": 32
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
+    },
+    {
+     "path": "backend/card_messages.py",
+     "line": 12,
+     "end_line": 20
     }
    ]
   },
@@ -116,9 +122,9 @@
    "sublabel": "Last choice, then rules",
    "sources": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 39,
-     "end_line": 41
+     "path": "backend/routers/card_reader.py",
+     "line": 49,
+     "end_line": 51
     }
    ]
   },
@@ -165,39 +171,39 @@
    "sublabel": "Counted once",
    "sources": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 42,
-     "end_line": 42
+     "path": "backend/routers/card_reader.py",
+     "line": 52,
+     "end_line": 52
     }
    ]
   },
   {
    "id": "denied",
    "lane": "EX",
-   "col": 0,
+   "col": 1,
    "type": "security",
    "icon": "lock",
    "label": "Messages closed",
    "sublabel": "Full Disk Access is off",
-   "drilldowns": [
-    {
-     "href": "connect-imessage.html",
-     "label": "Proposed: connect with a click",
-     "diagram_type": "workflow"
-    }
-   ],
    "sources": [
     {
      "path": "backend/read_card_messages.swift",
-     "line": 30,
-     "end_line": 30
+     "line": 15,
+     "end_line": 15
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "connect-imessage.html",
+     "label": "Connect with a click",
+     "diagram_type": "workflow"
     }
    ]
   },
   {
    "id": "private",
    "lane": "EX",
-   "col": 1,
+   "col": 2,
    "type": "security",
    "icon": "stop",
    "label": "Codes, balances",
@@ -211,22 +217,6 @@
    ]
   },
   {
-   "id": "off",
-   "lane": "EX",
-   "col": 2,
-   "type": "security",
-   "icon": "failure",
-   "label": "App is not running",
-   "sublabel": "Next read takes them all",
-   "sources": [
-    {
-     "path": "backend/read_card_messages.swift",
-     "line": 58,
-     "end_line": 58
-    }
-   ]
-  },
-  {
    "id": "known",
    "lane": "EX",
    "col": 3,
@@ -236,14 +226,28 @@
    "sublabel": "Seen, or before the books",
    "sources": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 30,
-     "end_line": 32
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
     }
    ]
   }
  ],
  "edges": [
+  {
+   "id": "c0",
+   "from": "start",
+   "to": "sender",
+   "label": "opens it",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 45,
+     "end_line": 45
+    }
+   ]
+  },
   {
    "id": "c1",
    "from": "sender",
@@ -261,28 +265,14 @@
   {
    "id": "c2",
    "from": "filter",
-   "to": "parse",
+   "to": "new",
    "label": "on this Mac only",
    "variant": "emphasis",
    "citations": [
     {
-     "path": "backend/read_card_messages.swift",
-     "line": 51,
-     "end_line": 51
-    }
-   ]
-  },
-  {
-   "id": "c3",
-   "from": "parse",
-   "to": "new",
-   "label": "purchases",
-   "variant": "emphasis",
-   "citations": [
-    {
-     "path": "backend/routers/card_messages.py",
-     "line": 29,
-     "end_line": 29
+     "path": "backend/card_reader.py",
+     "line": 46,
+     "end_line": 46
     }
    ]
   },
@@ -294,9 +284,9 @@
    "variant": "emphasis",
    "citations": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 35,
-     "end_line": 35
+     "path": "backend/routers/card_reader.py",
+     "line": 45,
+     "end_line": 45
     }
    ]
   },
@@ -308,9 +298,9 @@
    "variant": "emphasis",
    "citations": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 42,
-     "end_line": 42
+     "path": "backend/routers/card_reader.py",
+     "line": 52,
+     "end_line": 52
     }
    ]
   },
@@ -350,8 +340,8 @@
    "citations": [
     {
      "path": "backend/read_card_messages.swift",
-     "line": 28,
-     "end_line": 28
+     "line": 15,
+     "end_line": 15
     }
    ]
   },
@@ -371,21 +361,6 @@
    ]
   },
   {
-   "id": "c10",
-   "from": "filter",
-   "to": "off",
-   "label": "no answer",
-   "role": "error",
-   "variant": "security",
-   "citations": [
-    {
-     "path": "backend/read_card_messages.swift",
-     "line": 56,
-     "end_line": 59
-    }
-   ]
-  },
-  {
    "id": "c11",
    "from": "new",
    "to": "known",
@@ -394,9 +369,9 @@
    "variant": "security",
    "citations": [
     {
-     "path": "backend/routers/card_messages.py",
-     "line": 30,
-     "end_line": 32
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
     }
    ]
   }
@@ -414,8 +389,8 @@
    "dot": "emerald",
    "title": "To change it",
    "items": [
-    "Another bank: the sender and the pattern in read_card_messages.swift, then PURCHASE in card_messages.py.",
-    "How the owner turns it on: the page Proposed: connect iMessage."
+    "Another bank: the sender and the pattern in read_card_messages.swift, then PURCHASE in card_messages.py. macOS then wants the switch turned on again.",
+    "How often it reads: EVERY in routers/card_reader.py."
    ]
   },
   {

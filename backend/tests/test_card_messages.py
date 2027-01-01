@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+import card_reader
 from db import get_db, insert
 
 LUNCH = "ท่านใช้บัตร X-1234@NOODLE HOUSE 120.00บ. 20/12/26 12:19 น."
@@ -10,10 +11,40 @@ TRAIN = "ท่านใช้บัตร X-1234@MRT-BEM 25.00บ. 21/12/26 02:
 CHAIR = "ท่านใช้บัตร X-1234@CHAIR SHOP 12,000.00บ. 22/12/26 18:05 น."
 
 
-def send(client, *texts):
-    r = client.post("/api/card-messages", json={"text": "\n".join(texts)})
+@pytest.fixture(autouse=True)
+def mac(monkeypatch):
+    """Stands in for the Mac: `found` is what the reader says, `opened` counts how often Settings was opened."""
+    class Mac:
+        found, opened, built = {"state": "ok", "messages": 0, "purchases": []}, 0, 0
+
+        def read(self):
+            if isinstance(self.found, Exception):
+                raise self.found
+            return self.found
+
+        def build(self):
+            self.built += 1
+
+        def ask_for_access(self):
+            self.opened += 1
+
+    fake = Mac()
+    monkeypatch.setattr(card_reader, "AVAILABLE", True)
+    for name in ("read", "build", "ask_for_access"):
+        monkeypatch.setattr(card_reader, name, getattr(fake, name))
+    return fake
+
+
+def press(client, button):
+    r = client.post(f"/api/card-reader/{button}")
     assert r.status_code == 200, r.text
     return r.json()
+
+
+def send(client, *texts):
+    """The reader finds these messages."""
+    card_reader.read.__self__.found = {"state": "ok", "messages": len(texts), "purchases": list(texts)}
+    return {"added": press(client, "connect")["added"]}
 
 
 def expenses(client, month="2026-12"):
@@ -140,3 +171,78 @@ def test_r35_a_bank_row_of_the_same_price_is_not_taken_for_the_card_purchase(cli
     with get_db() as conn:
         _mark_duplicates(conn, rows)
     assert rows[0]["duplicate"] is False
+
+
+def test_r35_nothing_is_read_before_the_owner_connects(client, mac):
+    mac.found = {"state": "ok", "messages": 1, "purchases": [LUNCH]}
+    assert client.get("/api/card-reader").json() == {"available": True, "state": "off"}
+    assert press(client, "check")["state"] == "off"
+    assert expenses(client) == []
+
+
+def test_r35_the_first_click_opens_settings_and_the_switch_is_noticed(client, mac):
+    mac.found = {"state": "no_access", "messages": 0, "purchases": []}
+    assert press(client, "connect")["state"] == "no_access"
+    assert (mac.built, mac.opened) == (1, 1)
+    assert press(client, "check")["state"] == "no_access"
+    assert mac.opened == 1  # looking again must not open more windows
+    gate = TRAIN.replace("25.00", "0.00")  # not a purchase, so it is not counted as one
+    mac.found = {"state": "ok", "messages": 3, "purchases": [LUNCH, CHAIR, gate]}
+    now = press(client, "check")
+    assert (now["state"], now["messages"], now["purchases"], now["added"]) == ("ok", 3, 2, 2)
+    assert client.get("/api/card-reader").json() == now
+    assert len(expenses(client)) == 2
+
+
+def test_r35_no_message_of_the_bank_is_said(client, mac):
+    mac.found = {"state": "no_messages", "messages": 0, "purchases": []}
+    assert press(client, "connect")["state"] == "no_messages"
+    assert mac.opened == 0
+
+
+def test_r35_a_read_that_fails_keeps_the_last_good_one(client, mac):
+    send(client, LUNCH)
+    good = client.get("/api/card-reader").json()
+    mac.found = ValueError("no answer")
+    now = press(client, "check")
+    assert now == good | {"state": "failed"}
+    assert len(expenses(client)) == 1
+
+
+def test_r35_disconnect_stops_the_reading_and_keeps_the_expenses(client, mac):
+    send(client, LUNCH)
+    assert client.delete("/api/card-reader").json()["state"] == "off"
+    mac.found = {"state": "ok", "messages": 1, "purchases": [CHAIR]}
+    press(client, "check")
+    assert [e["description"] for e in expenses(client)] == ["NOODLE HOUSE"]
+
+
+def test_r35_a_reader_that_cannot_be_built_is_said(client, mac, monkeypatch):
+    def broken():
+        raise FileNotFoundError("swiftc")
+    monkeypatch.setattr(card_reader, "build", broken)
+    r = client.post("/api/card-reader/connect")
+    assert r.status_code == 503 and "xcode-select --install" in r.json()["detail"]
+    assert client.get("/api/card-reader").json()["state"] == "off"
+
+
+def test_r35_another_computer_than_a_mac_is_refused(client, monkeypatch):
+    monkeypatch.setattr(card_reader, "AVAILABLE", False)
+    assert client.get("/api/card-reader").json() == {"available": False, "state": "off"}
+    assert client.post("/api/card-reader/connect").status_code == 409
+
+
+@pytest.mark.parametrize("button", ["connect", "check"])
+def test_r35_another_website_cannot_press_the_button(client, mac, button):
+    for site in ("cross-site", "same-site"):
+        assert client.post(f"/api/card-reader/{button}", headers={"Sec-Fetch-Site": site}).status_code == 403
+    assert mac.built == 0
+    assert client.post(f"/api/card-reader/{button}", headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
+
+
+def test_r35_an_ai_cannot_press_the_button():
+    import asyncio
+
+    import tools
+    names = [t.name for t in asyncio.run(tools.mcp.list_tools())]
+    assert names and not [n for n in names if "reader" in n or "message" in n or "connect" in n]

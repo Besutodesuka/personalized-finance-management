@@ -132,11 +132,11 @@ tailscale serve --bg --https=8443 http://127.0.0.1:3010     # stop with: tailsca
 
 The Mac can read the SMS of Bangkok Bank from Messages and add each card purchase, old ones too, before the bill is out.
 
-1. The SMS must show up in Messages on the Mac. On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. On the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
-2. Run `./card-messages.sh install`, and turn on **Expense Card Messages** under Full Disk Access.
-3. Run `./card-messages.sh check`. It says how many messages it found.
+1. Open **Statements** and press **Connect iMessage**. It needs the Xcode command line tools (`xcode-select --install`).
+2. System Settings opens on the Mac. Turn on **Expense Card Messages** under Full Disk Access. The page notices it by itself.
+3. No SMS found? On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. On the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
 
-The reader is a small program of its own. It asks Messages for one sender, passes on only the messages that say a card was used, and talks only to the app on this Mac. Messages from before your first statement are left out. `./card-messages.sh uninstall` stops it.
+The reader is a small program of its own. It asks Messages for one sender and passes on only the messages that say a card was used, to the app on this Mac. The app starts it every 5 minutes, and nothing runs while the app is off. Messages from before your first statement are left out. **Disconnect** stops it; the expenses stay.
 
 ---
 
@@ -264,7 +264,8 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |
 | `POST` | `/expenses/slip` | Read a photo of a payment slip; saves nothing |
-| `POST` | `/card-messages` | Save the card purchases in the text of SMS; the same ones again add nothing |
+| `GET` `DELETE` | `/card-reader` | What the reader of the bank's SMS found last; stop it |
+| `POST` | `/card-reader/connect` `/check` | Turn the reader on; read the SMS now |
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
 | `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |

@@ -180,6 +180,16 @@ export interface Slip {
   already: string[]
 }
 
+/** The program that reads the bank's SMS on the Mac. The numbers are from the last read that worked. */
+export interface CardReader {
+  available: boolean
+  state: 'off' | 'no_access' | 'no_messages' | 'failed' | 'ok'
+  read_at?: string | null
+  messages?: number | null
+  purchases?: number | null
+  added?: number | null
+}
+
 export type RowKind = 'expense' | 'income' | 'transfer'
 
 export interface StatementRow {

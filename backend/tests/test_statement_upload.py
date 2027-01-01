@@ -4,8 +4,10 @@ import json
 import pytest
 
 import ai_provider
+from db import get_db
 from pdf_helper import bank_pdf, card_pdf, encrypt
 from routers import statements
+from routers.card_reader import add_purchases
 
 DOC = {"bank": "bbl", "account_last4": "1234", "period_start": "2026-11-19", "period_end": "2026-12-18",
        "due_date": "2027-01-02", "previous_balance": 5000, "payments": 5000, "interest": 0, "fees": 0,
@@ -417,7 +419,8 @@ def test_r9_buddhist_years_the_ai_did_not_convert_are_converted(client, ai, clos
 
 
 def test_r35_a_bill_line_starts_with_the_category_of_its_message(client, ai):
-    client.post("/api/card-messages", json={"text": "ท่านใช้บัตร X-1234@SUSHI BAR 500.00บ. 02/12/26 12:19 น."})
+    with get_db() as conn:
+        add_purchases(conn, "ท่านใช้บัตร X-1234@SUSHI BAR 500.00บ. 02/12/26 12:19 น.")
     [saved] = client.get("/api/expenses?month=2026-12").json()
     cafe = categories(client)["Cafe"]
     client.put(f"/api/expenses/{saved['id']}", json=saved | {"category_id": cafe})

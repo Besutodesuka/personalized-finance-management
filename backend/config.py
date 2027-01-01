@@ -26,6 +26,9 @@ CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "sonnet")
 # Reads the text of a photo with macOS. run.sh compiles it from read_slip.swift.
 SLIP_READER = Path(os.getenv("SLIP_READER") or Path(__file__).parent / ".venv/read-slip")
 
+# The bank's SMS. Empty: the real Messages of this Mac. Set it to try the reader with made-up ones.
+MESSAGES_DB = os.getenv("MESSAGES_DB", "")
+
 # The card closes on this day; a round runs from the day after it to the next one.
 CARD_CUTOFF_DAY = int(os.getenv("CARD_CUTOFF_DAY", "18"))
 if not 1 <= CARD_CUTOFF_DAY <= 28:

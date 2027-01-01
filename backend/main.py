@@ -1,4 +1,7 @@
 """Expense Tracker API — app assembly only. Logic lives in routers/ and db.py."""
+from contextlib import asynccontextmanager
+from threading import Thread
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -6,7 +9,7 @@ import tools
 from config import CORS_ORIGINS, MODEL_NAME, VLLM_URL
 from db import init_db, migrate_json, migrate_schema, seed_defaults
 from routers import (
-    card_messages,
+    card_reader,
     categories,
     changes,
     chat,
@@ -22,7 +25,13 @@ from routers import (
     wallets,
 )
 
-app = FastAPI(title="Expense Tracker API")
+@asynccontextmanager
+async def lifespan(_app):
+    Thread(target=card_reader.keep_reading, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Expense Tracker API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,7 +47,7 @@ migrate_json()
 seed_defaults()
 
 for module in (wallets, categories, expenses, income, subscriptions, master_wallet,
-               dashboard, chat, changes, export, insurance, statements, card_messages, overview):
+               dashboard, chat, changes, export, insurance, statements, card_reader, overview):
     app.include_router(module.router)
 
 # For MCP clients on this computer. It refuses other hosts and websites, and the web server does not pass it on.

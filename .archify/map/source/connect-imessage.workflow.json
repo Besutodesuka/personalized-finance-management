@@ -2,13 +2,13 @@
  "schema_version": 2,
  "diagram_type": "workflow",
  "meta": {
-  "title": "Proposed: connect iMessage with a click",
+  "title": "Gate: connect iMessage with a click",
   "locale": "en",
   "output": "connect-imessage.html",
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "3968eaf9deabdef81c26be3ce58496e1d5e0a1f2",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -49,8 +49,14 @@
    "type": "frontend",
    "icon": "mobile",
    "label": "Connect iMessage",
-   "sublabel": "One button, one time",
-   "detail": "On the Statements page, where the other sources come in."
+   "sublabel": "On the Statements page",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 89,
+     "end_line": 89
+    }
+   ]
   },
   {
    "id": "prepare",
@@ -58,9 +64,21 @@
    "col": 0,
    "type": "backend",
    "icon": "tool",
-   "label": "Build the reader",
-   "sublabel": "About a second",
-   "detail": "The app makes the small program Expense Card Messages and starts it. Nothing is installed to run in the background."
+   "label": "connect()",
+   "sublabel": "Builds the reader",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 88,
+     "end_line": 103
+    },
+    {
+     "path": "backend/card_reader.py",
+     "line": 24,
+     "end_line": 35
+    }
+   ],
+   "detail": "Built again only when its source changed. Another website that presses the button gets 403."
   },
   {
    "id": "try",
@@ -73,8 +91,8 @@
    "sources": [
     {
      "path": "backend/read_card_messages.swift",
-     "line": 28,
-     "end_line": 29
+     "line": 14,
+     "end_line": 15
     }
    ]
   },
@@ -86,7 +104,14 @@
    "icon": "lock",
    "label": "Turn on the switch",
    "sublabel": "On the Mac, only by you",
-   "detail": "The app opens System Settings at Full Disk Access and shows which name to turn on. macOS lets no program do this step."
+   "sources": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 49,
+     "end_line": 53
+    }
+   ],
+   "detail": "`ask_for_access` opens System Settings and Finder. macOS lets no program turn the switch on."
   },
   {
    "id": "again",
@@ -95,7 +120,14 @@
    "type": "backend",
    "icon": "sync",
    "label": "Notice it by itself",
-   "sublabel": "Tries every few seconds"
+   "sublabel": "Tries every 4 seconds",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 20,
+     "end_line": 23
+    }
+   ]
   },
   {
    "id": "read",
@@ -108,8 +140,8 @@
    "sources": [
     {
      "path": "backend/read_card_messages.swift",
-     "line": 24,
-     "end_line": 26
+     "line": 21,
+     "end_line": 23
     }
    ],
    "drilldowns": [
@@ -127,7 +159,14 @@
    "type": "frontend",
    "icon": "success",
    "label": "Connected",
-   "sublabel": "Last read, and how many"
+   "sublabel": "Last read, and how many",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 81,
+     "end_line": 81
+    }
+   ]
   },
   {
    "id": "start",
@@ -136,7 +175,14 @@
    "type": "backend",
    "icon": "clock",
    "label": "While the app runs",
-   "sublabel": "At start, then every 5 min"
+   "sublabel": "At start, then every 5 min",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ]
   },
   {
    "id": "unfinished",
@@ -144,8 +190,15 @@
    "col": 1,
    "type": "security",
    "icon": "waiting",
-   "label": "Waiting for the switch",
-   "sublabel": "From an iPhone: go to the Mac"
+   "label": "One step is left",
+   "sublabel": "From an iPhone: go to the Mac",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 59,
+     "end_line": 59
+    }
+   ]
   },
   {
    "id": "nochat",
@@ -153,13 +206,13 @@
    "col": 4,
    "type": "security",
    "icon": "mail",
-   "label": "No BANGKOKBANK chat",
-   "sublabel": "Shows how to sync the SMS",
+   "label": "No BANGKOKBANK SMS",
+   "sublabel": "Shows how to get them",
    "sources": [
     {
-     "path": "backend/read_card_messages.swift",
-     "line": 49,
-     "end_line": 49
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 70,
+     "end_line": 70
     }
    ]
   }
@@ -170,48 +223,97 @@
    "from": "click",
    "to": "prepare",
    "label": "click",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 38,
+     "end_line": 38
+    }
+   ]
   },
   {
    "id": "p2",
    "from": "prepare",
    "to": "try",
    "label": "start it",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 45,
+     "end_line": 45
+    }
+   ]
   },
   {
    "id": "p3",
    "from": "try",
    "to": "switch",
    "label": "open Settings",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 101,
+     "end_line": 102
+    }
+   ]
   },
   {
    "id": "p4",
    "from": "switch",
    "to": "again",
    "label": "turned on",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 20,
+     "end_line": 23
+    }
+   ]
   },
   {
    "id": "p5",
    "from": "again",
    "to": "read",
    "label": "allowed",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 73,
+     "end_line": 73
+    }
+   ]
   },
   {
    "id": "p6",
    "from": "read",
    "to": "connected",
    "label": "purchases added",
-   "variant": "emphasis"
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 82,
+     "end_line": 82
+    }
+   ]
   },
   {
    "id": "p7",
    "from": "start",
    "to": "read",
-   "label": "read again"
+   "label": "read again",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ]
   },
   {
    "id": "p8",
@@ -219,7 +321,14 @@
    "to": "unfinished",
    "label": "not yet",
    "role": "error",
-   "variant": "security"
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 15,
+     "end_line": 15
+    }
+   ]
   },
   {
    "id": "p9",
@@ -227,33 +336,39 @@
    "to": "nochat",
    "label": "none found",
    "role": "error",
-   "variant": "security"
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 49,
+     "end_line": 49
+    }
+   ]
   }
  ],
  "cards": [
   {
-   "dot": "emerald",
-   "title": "When the app runs",
+   "dot": "cyan",
+   "title": "Why it is here",
    "items": [
-    "It starts the reader at once, then every 5 minutes.",
-    "When the app is off, nothing runs. The next start reads everything again and adds only what is new."
+    "Full Disk Access is a decision of the owner. The app can only show the switch and wait.",
+    "Only this small program gets the right, not the app, a terminal or an AI."
    ]
   },
   {
-   "dot": "cyan",
-   "title": "What changes from today",
+   "dot": "emerald",
+   "title": "To change it",
    "items": [
-    "Today: two commands in a terminal, and a background service that also runs while the app is off.",
-    "Proposed: one button. The service and the commands go away."
+    "The words on the page: CardMessages.tsx.",
+    "What macOS is asked to open: ask_for_access() in card_reader.py."
    ]
   },
   {
    "dot": "amber",
-   "title": "Kept safe",
+   "title": "Watch out",
    "items": [
-    "The button takes no text and no file. It can only start this one reader.",
-    "The AI chat and MCP clients cannot press it.",
-    "Disconnect is next to it. The expenses stay.",
+    "A change to read_card_messages.swift builds it again, and macOS then wants the switch turned off and on.",
+    "Disconnect stops the reading and keeps the expenses. The switch in System Settings stays until you turn it off.",
     "macOS 27.3 can limit some apps to chosen folders. If the Mac offers it, choose only Messages."
    ]
   }
