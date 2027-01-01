@@ -177,6 +177,7 @@ def card_round(month: Optional[Month] = None) -> dict:
     chosen = next(r for r in c["rounds"] if r["round"] == c["round"])
     return {"summary": f"Looked at the card round {c['round']}: {_baht(chosen['total'])} to pay on {chosen['pay_on']}",
             "chosen": chosen, "purchase_count": len(c["lines"]), "spent_at_the_same_day_of_the_round_before": c["previous_same_day"],
+            "maybe_left_from_rounds_before_and_not_in_the_total": c["maybe_left"],
             "rounds": [{k: r[k] for k in ("round", "pay_on", "total", "paid", "paid_on", "status", "source")} for r in c["rounds"]]}
 
 

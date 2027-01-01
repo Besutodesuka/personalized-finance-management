@@ -71,7 +71,7 @@ export default function CardPage() {
     page: 'card',
     title: `Credit card, round of ${monthName(data.round, 'long')}: ${r.start} to ${r.end}, pay day ${r.pay_on}`,
     filters: { round: data.round },
-    totals: { to_pay: r.total, purchases: r.purchases, installments: r.installments, paid: r.paid ?? 'not seen', status: r.status },
+    totals: { to_pay: r.total, maybe_left_from_before: data.maybe_left, purchases: r.purchases, installments: r.installments, paid: r.paid ?? 'not seen', status: r.status },
     rows: data.lines.map((l) => ({
       id: l.in_books ? l.id : null, date: l.date, description: l.description, amount: l.amount, category: l.type, subscription: l.subscription,
     })),
@@ -137,6 +137,11 @@ export default function CardPage() {
             </div>
           ))}
         </dl>
+        {data.maybe_left > 0 && (
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+            About {baht(data.maybe_left)} may be left from the rounds before, and it is not in this amount. The bill can hold it, with interest.
+          </p>
+        )}
         {r.source === 'messages' ? (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Worked out from the bank&apos;s SMS, not from the bill. The bill can also hold interest, fees, refunds and new installments.{' '}

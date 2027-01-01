@@ -319,6 +319,8 @@ export interface CardView {
   lines: CardLine[]
   previous_same_day: number | null
   installments: Installment[]
+  /** The rounds right before look paid less than their SMS show. Not in the total. */
+  maybe_left: number
   /** SMS about the card that the app could not read. */
   unread_messages: number
 }

@@ -1,6 +1,7 @@
 """The credit card, round by round: what to pay on the pay day, and whether it was paid (PRODUCT.md, R36)."""
 from collections import defaultdict
 from datetime import date, timedelta
+from itertools import takewhile
 from typing import Optional
 
 from fastapi import APIRouter, Query
@@ -85,9 +86,14 @@ def get_card(month: Optional[str] = Query(None, alias="round", pattern=r"^\d{4}-
         previous_end = min(previous_end, so_far.isoformat())
     before = lines.get(shift(month, -1))
 
+    rounds = [entry(m) for m in sorted({current, month, *bills, *(m for m in lines if lines[m])}, reverse=True)]
+    # Only said, not added to the total: messages do not show refunds. A bill says it itself.
+    short = takewhile(lambda r: r["status"] == "short", (r for r in rounds if r["round"] < month))
+
     return {
         "round": month,
-        "rounds": [entry(m) for m in sorted({current, month, *bills, *(m for m in lines if lines[m])}, reverse=True)],
+        "rounds": rounds,
+        "maybe_left": 0 if month in bills else round(sum(r["total"] - r["paid"] for r in short), 2),
         "lines": [{
             "id": e["id"], "date": e["date"], "description": e["description"], "amount": e["amount"],
             "type": e["spend_type"], "line_type": e["line_type"] or "purchase",

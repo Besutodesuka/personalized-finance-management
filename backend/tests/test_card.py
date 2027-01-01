@@ -50,6 +50,25 @@ def test_r36_a_closed_round_from_messages_was_paid_or_not(client, book, paid, st
     assert december["bank_reaches_pay_day"]
 
 
+def test_r36_says_what_may_be_left_from_the_rounds_before(client, book):
+    """Without this line the amount to pay looks complete, although the bill will hold more."""
+    send(client, sms("BOOKS", "2026-10-10", 90), sms("NOODLE HOUSE", "2026-11-10", 300), sms("NOODLE HOUSE", "2026-12-10", 1000),
+         sms("NOODLE HOUSE", "2026-12-20", 50))
+    book.move("2026-11-19", 200, "card_payment")
+    book.move("2026-12-19", 400, "card_payment")
+    view = card(client)
+    assert (view["maybe_left"], shown(view)["total"]) == (700, 50)
+    assert card(client, month="2026-12")["maybe_left"] == 100
+    assert card(client, month="2026-11")["maybe_left"] == 0  # nobody knows about October
+
+
+def test_r36_nothing_is_left_after_a_round_that_was_paid(client, book):
+    send(client, sms("NOODLE HOUSE", "2026-11-10", 300), sms("NOODLE HOUSE", "2026-12-10", 1000))
+    book.move("2026-11-19", 200, "card_payment")
+    book.move("2026-12-19", 1000, "card_payment")
+    assert card(client)["maybe_left"] == 0
+
+
 def test_r36_says_when_no_bank_statement_reaches_the_pay_day(client):
     statement("bank", "bank", "2026-11-01", "2026-11-30")
     send(client, sms("NOODLE HOUSE", "2026-12-01", 1000))

@@ -136,6 +136,7 @@ How the credit card page works (R36, `[DRAFT]`):
 - It opens on the round to pay next. On the 19th that is still the round that closed the day before.
 - With a card bill, the amount to pay is the full amount of the bill. Without one it is worked out: the purchases from the SMS, the installments that the last bill says are still running, and what was left unpaid of the bill before. The page says that this is not the bill, which can also hold interest, fees, refunds and new installments.
 - A round counts as paid when a card payment left the bank account from its pay day up to the next closing day. The page shows the day, and how many days after the pay day it was. When no bank statement reaches the pay day, the page says that, and not that the payment is missing.
+- When the rounds right before look paid less than their messages show, the page says how much may be left and that the bill can hold it with interest. It is not added to the amount to pay, because messages do not show refunds.
 - Purchases from before the first statement are shown here, and are marked. They count in no monthly total (R35).
 - Spending so far is compared with the same day of the round before.
 
@@ -219,6 +220,7 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R36 | The last bill has an installment 3 of 10 | The next round expects one more part of it |
 | R36 | A closed round of 1,000 baht from SMS, and a card payment of 1,000 baht on 19 December | Paid on 19 December, the pay day |
 | R36 | The same round, and a payment of 400 baht | It says that less was paid than the messages show |
+| R36 | The same, on the next round | It says that 600 baht may be left from the rounds before, and does not add it to the amount to pay |
 | R36 | The same round, and no bank statement that reaches 19 December | "No bank statement yet", not "not paid" |
 | R36 | The bill of a round is imported | Its full amount takes the place of the worked-out one |
 | R36 | A purchase from before the first statement | It is on this page, marked, and in no monthly total |
