@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import CardTag from '@/components/CardTag'
 import { TypeSpend } from '@/lib/types'
 import { baht } from '@/lib/utils'
 
@@ -16,13 +17,13 @@ export default function TypePanel({ types, compare }: { types: TypeSpend[]; comp
     <section className="card">
       <h2 className="text-lg font-semibold">
         {compare && Math.abs(delta) >= 1
-          ? `${change.type} changed the most: ${baht(Math.abs(delta))} ${delta > 0 ? 'more' : 'less'} than last round`
+          ? `${change.type} changed the most: ${baht(Math.abs(delta))} ${delta > 0 ? 'more' : 'less'} than last month`
           : known[0] ? `Most went to ${known[0].type}` : 'What the money went to'}
       </h2>
       {compare && (
         <div className="mt-2 flex gap-5 text-sm text-gray-600">
-          <span className="flex items-center gap-2"><span className="h-2.5 w-4 rounded-sm bg-[#257de0]" /> This round</span>
-          <span className="flex items-center gap-2"><span className="h-4 w-0.5 bg-gray-800" /> Last round, same days</span>
+          <span className="flex items-center gap-2"><span className="h-2.5 w-4 rounded-sm bg-[#257de0]" /> This month</span>
+          <span className="flex items-center gap-2"><span className="h-4 w-0.5 bg-gray-800" /> Last month, same days</span>
         </div>
       )}
       <ul className="mt-3">
@@ -39,7 +40,7 @@ export default function TypePanel({ types, compare }: { types: TypeSpend[]; comp
                   <span aria-hidden className="mr-1 inline-block w-3 text-gray-400">{open === t.type ? '▾' : '▸'}</span>{t.type}
                 </span>
                 <span className="relative order-last col-span-2 h-4 sm:order-none sm:col-span-1"
-                      title={`${t.type}: ${baht(t.amount)} this round, ${baht(t.previous)} last round`}>
+                      title={`${t.type}: ${baht(t.amount)} this month, ${baht(t.previous)} last month`}>
                   <span className="absolute inset-y-0.5 left-0 rounded-r bg-[#257de0]" style={{ width: width(t.amount) }} />
                   {compare && <span className="absolute inset-y-0 w-0.5 bg-gray-800" style={{ left: `calc(${width(t.previous)} - 1px)` }} />}
                 </span>
@@ -53,12 +54,12 @@ export default function TypePanel({ types, compare }: { types: TypeSpend[]; comp
               {open === t.type && (
                 <ul className="mb-2 ml-7 mr-2 border-l border-gray-200 pl-3 text-sm text-gray-600">
                   {t.top.map((x) => (
-                    <li key={x.description} className="flex justify-between gap-3 py-1">
-                      <span className="min-w-0 break-words">{x.description}</span>
+                    <li key={`${x.description}${x.on_card}`} className="flex justify-between gap-3 py-1">
+                      <span className="min-w-0 break-words">{x.description}{x.on_card && <CardTag />}</span>
                       <span className="tabular-nums">{baht(x.amount)}</span>
                     </li>
                   ))}
-                  {t.top.length === 0 && <li className="py-1">Nothing this round</li>}
+                  {t.top.length === 0 && <li className="py-1">Nothing this month</li>}
                 </ul>
               )}
             </li>

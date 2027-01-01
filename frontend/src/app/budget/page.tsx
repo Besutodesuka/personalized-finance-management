@@ -16,6 +16,7 @@ import { fmt, monthName, pct, today } from '@/lib/utils'
 import { useScreen } from '@/lib/screen'
 import ExpenseForm, { TAGS } from '@/components/ExpenseForm'
 import LimitNotice from '@/components/LimitNotice'
+import CardTag from '@/components/CardTag'
 import WalletTag from '@/components/WalletTag'
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement)
@@ -249,7 +250,7 @@ export default function BudgetPage() {
               <div key={e.id} className="list-item">
                 <div>
                   <div className="font-medium text-sm">
-                    {e.description}{' '}
+                    {e.description}{e.on_card && <CardTag />}{' '}
                     {e.type && (
                       <span className={`type-tag ${e.type === 'unexpected' ? 'bg-amber-50 text-amber-800' : 'bg-indigo-50 text-indigo-700'}`}>
                         {TAGS[e.type]}

@@ -1,7 +1,7 @@
 # 💸 Expense Tracker
 
 A **self-hosted personal finance app**. Upload the PDF statements from your bank and credit card, and
-the overview shows each card round: what you spent, whether the bill was paid in full, what was carried
+the overview shows each month: what you spent, whether the bill was paid in full, what was carried
 over, what interest it cost and which installments are left. It also has monthly limits and a chat
 assistant on every page that runs on your own machine via [llama.cpp](https://github.com/ggml-org/llama.cpp) or [Ollama](https://ollama.com).
 
@@ -21,7 +21,7 @@ Currency: **THB (฿)**.
 
 | Area | What you get |
 |------|--------------|
-| **Overview** | One card round at a time: the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the last round, and where the salary went |
+| **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
 | **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category |
 | **Master Wallet** | A central balance you top up, then **refill** all wallet budgets from in one click |
@@ -260,7 +260,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET` | `/master-wallet` | Current central balance |
 | `POST` | `/master-wallet/adjust` | Add / subtract balance |
 | `POST` | `/master-wallet/refill` | Deduct total budgets, refill all wallets |
-| `GET` | `/overview?round=YYYY-MM` | One card round. `PUT /overview/installments` names a product |
+| `GET` | `/overview?round=YYYY-MM` | One month: bank and cash by the calendar, the credit card by the round that closes in it. `PUT /overview/installments` names a product |
 | `GET/POST` | `/statements` · `GET/DELETE /statements/{id}` | Upload (multipart), list, read, delete |
 | `POST` | `/statements/{id}/import` | Add the reviewed rows |
 | `GET` | `/statements/providers` | AI readers and whether they are available |
