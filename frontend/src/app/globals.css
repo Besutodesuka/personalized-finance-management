@@ -71,6 +71,22 @@
   }
 }
 
+/* A table that has no room for all its columns, on a phone or beside the chat, puts some of them under the first one. */
+.fold-table {
+  container-type: inline-size;
+}
+.narrow-only {
+  display: none;
+}
+@container (max-width: 700px) {
+  .wide-only {
+    display: none;
+  }
+  .narrow-only {
+    display: flex;
+  }
+}
+
 /* A page's own bar at the bottom must stay clear of the chat button and the docked chat. */
 body:has(main .fixed.bottom-0) .chat-button {
   bottom: 6rem;

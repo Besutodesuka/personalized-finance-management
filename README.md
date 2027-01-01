@@ -162,6 +162,8 @@ Then open:
 | API docs (Swagger) | http://localhost:8000/docs |
 | Health check | http://localhost:8000/api/health |
 
+> Your books are in `./data`. The backend runs as user 1000, so on Linux that folder must be writable for it: `sudo chown 1000 data`.
+
 > First AI start downloads the model (~2 GB for the default `qwen2.5:3b`) — give it a minute.
 
 ---

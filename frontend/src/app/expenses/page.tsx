@@ -9,6 +9,8 @@ import ExpenseForm, { TAGS } from '@/components/ExpenseForm'
 import LimitNotice from '@/components/LimitNotice'
 import WalletTag from '@/components/WalletTag'
 
+const FOLDED = ['Date', 'Category', 'Wallet', 'Tag']  // shown under the description when there is no room
+
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
@@ -97,12 +99,12 @@ export default function ExpensesPage() {
       {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
-      <div className="card overflow-x-auto">
+      <div className="card fold-table overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-gray-500 text-left">
               {['Date', 'Description', 'Category', 'Wallet', 'Tag', 'Amount', ''].map((h) => (
-                <th key={h} className={`pb-3 font-medium ${h === 'Amount' ? 'text-right' : ''}`}>{h}</th>
+                <th key={h} className={`pb-3 font-medium ${h === 'Amount' ? 'text-right pr-4' : ''} ${FOLDED.includes(h) ? 'wide-only' : ''}`}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -112,24 +114,29 @@ export default function ExpensesPage() {
             ) : sorted.map((e) => {
               const cat = categories.find((c) => c.id === e.category_id)
               const w = wallets.find((ww) => ww.id === e.wallet_id)
+              const tag = e.type && (
+                <span className={`type-tag ${e.type === 'unexpected' ? 'bg-amber-50 text-amber-800' : 'bg-indigo-50 text-indigo-700'}`}>
+                  {TAGS[e.type]}
+                </span>
+              )
               return (
                 <tr key={e.id} className="border-b border-gray-50 hover:bg-gray-50">
-                  <td className="py-3 pr-4 whitespace-nowrap">{e.date}</td>
-                  <td className="py-3 pr-4 min-w-40">
+                  <td className="wide-only py-3 pr-4 whitespace-nowrap">{e.date}</td>
+                  <td className="py-3 pr-4 [overflow-wrap:anywhere]">
                     {e.description}
                     {e.subscription_id && <span className="type-tag ml-1.5 whitespace-nowrap bg-amber-50 text-amber-800">subscription</span>}
+                    <div className="narrow-only mt-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+                      <span className="whitespace-nowrap">{e.date}</span>
+                      <span>{cat?.name ?? '—'}</span>
+                      <WalletTag wallet={w} />
+                      {tag}
+                    </div>
                   </td>
-                  <td className="py-3 pr-4">{cat?.name ?? '—'}</td>
-                  <td className="py-3 pr-4"><WalletTag wallet={w} /></td>
-                  <td className="py-3 pr-4">
-                    {e.type && (
-                      <span className={`type-tag ${e.type === 'unexpected' ? 'bg-amber-50 text-amber-800' : 'bg-indigo-50 text-indigo-700'}`}>
-                        {TAGS[e.type]}
-                      </span>
-                    )}
-                  </td>
+                  <td className="wide-only py-3 pr-4">{cat?.name ?? '—'}</td>
+                  <td className="wide-only py-3 pr-4"><WalletTag wallet={w} /></td>
+                  <td className="wide-only py-3 pr-4">{tag}</td>
                   <td className="py-3 pr-4 text-right font-medium">฿{fmt(e.amount)}</td>
-                  <td className="py-3 flex gap-1 justify-end">
+                  <td className="py-3 flex flex-wrap gap-1 justify-end">
                     <button className="btn-icon" aria-label={`Edit expense ${e.description}`} onClick={() => setForm({ expense: e })}>✏️</button>
                     <button className="btn-icon" aria-label={`Delete expense ${e.description}`} onClick={() => deleteExpense(e.id)}>🗑️</button>
                   </td>

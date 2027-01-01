@@ -11,7 +11,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Rewrites are baked in at build time; a runtime env var is too late.
 ARG BACKEND_URL=http://backend:8000
 ENV BACKEND_URL=$BACKEND_URL
-RUN npm run build
+# Git does not keep the empty public folder, and the next stage copies it.
+RUN mkdir -p public && npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
