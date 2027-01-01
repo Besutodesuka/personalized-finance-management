@@ -279,7 +279,8 @@ page("command-chat-tools", "sequence", 1, "Command: let an AI act, with undo", {
         ["Add a function to tools.py with @reads or @writes. Its name, text and types are what the model sees.",
          "Raise HTTPException for a problem the model can repair. Undo needs no extra code."],
         ["A new table that a tool may change must be added to TRACKED in changes.py, or Undo misses it.",
-         "The question above 10 rows exists only in the chat. An MCP client asks for permission itself."]),
+         "The question above 10 rows exists only in the chat. An MCP client asks for permission itself.",
+         "The turn is a task of its own in chat_stream(). It ends on the Mac also when the phone is gone, so never tie it to the response."]),
 })
 
 page("unit-of-work-save", "class", 1, "Unit of Work: all or nothing", {

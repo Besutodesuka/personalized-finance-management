@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "af23982e19f1bde3ad9d2b9c6310fbc3aac91b58",
+   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -22,8 +22,8 @@
    "sources": [
     {
      "path": "backend/routers/chat.py",
-     "line": 252,
-     "end_line": 340
+     "line": 261,
+     "end_line": 349
     }
    ]
   },
@@ -35,8 +35,8 @@
    "sources": [
     {
      "path": "backend/routers/chat.py",
-     "line": 286,
-     "end_line": 286
+     "line": 295,
+     "end_line": 295
     }
    ]
   },
@@ -78,8 +78,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 279,
-     "end_line": 279
+     "line": 288,
+     "end_line": 288
     }
    ]
   },
@@ -94,8 +94,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 301,
-     "end_line": 304
+     "line": 310,
+     "end_line": 313
     }
    ]
   },
@@ -109,8 +109,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 325,
-     "end_line": 325
+     "line": 334,
+     "end_line": 334
     }
    ]
   },
@@ -167,8 +167,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 329,
-     "end_line": 330
+     "line": 338,
+     "end_line": 339
     }
    ]
   },
@@ -182,8 +182,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 320,
-     "end_line": 322
+     "line": 329,
+     "end_line": 331
     }
    ]
   }
@@ -210,7 +210,8 @@
    "title": "Watch out",
    "items": [
     "A new table that a tool may change must be added to TRACKED in changes.py, or Undo misses it.",
-    "The question above 10 rows exists only in the chat. An MCP client asks for permission itself."
+    "The question above 10 rows exists only in the chat. An MCP client asks for permission itself.",
+    "The turn is a task of its own in chat_stream(). It ends on the Mac also when the phone is gone, so never tie it to the response."
    ]
   }
  ]
