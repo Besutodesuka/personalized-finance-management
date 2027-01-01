@@ -165,6 +165,18 @@ export interface Income {
   description: string
   source: IncomeSource
   wallet_id: string | null
+  /** 'YYYY-MM': the month a salary counts for. */
+  for_month: string | null
+}
+
+/** What was read from the photo of a payment slip. Empty where it could not be read. */
+export interface Slip {
+  date: string | null
+  amount: number | null
+  description: string
+  slip_ref: string | null
+  /** Payments of the same amount on that day that are already in the books. */
+  already: string[]
 }
 
 export type RowKind = 'expense' | 'income' | 'transfer'
@@ -291,5 +303,5 @@ export interface Overview {
   previous_missing: string[]
   bills: Bill[]
   installments: Installment[]
-  salary: { income: number; items: { key: string; amount: number }[] }
+  salary: { income: number; items: { key: string; amount: number }[]; received: Income[] }
 }

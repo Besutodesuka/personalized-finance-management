@@ -243,6 +243,35 @@ def test_r7_salary_split_counts_the_card_once(client, book):
         "parents": 10000, "savings": 5000, "investment": 7000, "card": 9000, "other": 4000, "left": 15000}
 
 
+# --- R27: the month a salary counts for ---
+
+def pay(client, date="2026-12-31", **more):
+    return client.post("/api/income", json={
+        "date": date, "amount": 50000, "description": "Salary", "source": "salary", **more})
+
+
+def test_r27_salary_at_the_end_of_a_month_counts_for_the_next_one(client):
+    pay(client)
+    assert view(client, "2027-01")["salary"]["income"] == 50000
+    assert [r["for_month"] for r in view(client, "2027-01")["salary"]["received"]] == ["2027-01"]
+    assert view(client, "2026-12")["salary"]["income"] == 0
+
+
+def test_r27_the_owner_moves_a_salary_to_another_month(client):
+    salary = pay(client).json()
+    changed = client.put(f"/api/income/{salary['id']}", json=salary | {"for_month": "2026-12"}).json()
+    assert (changed["date"], changed["for_month"]) == ("2026-12-31", "2026-12")
+    assert view(client, "2026-12")["salary"]["income"] == 50000
+    assert view(client, "2027-01")["salary"]["income"] == 0
+
+
+def test_r27_a_moved_salary_does_not_make_a_round_look_complete(client, book):
+    """31 December lies after the December round, which would read as "data until the last day"."""
+    book.spend("2026-11-20", 100)
+    pay(client, for_month="2026-12")
+    assert view(client, "2026-12")["through_day"] == 2
+
+
 # --- Old data ---
 
 def test_existing_database_gains_types_once(client):

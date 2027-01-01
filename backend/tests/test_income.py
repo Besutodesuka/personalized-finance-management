@@ -35,6 +35,13 @@ def test_income_rejects_bad_source_and_amount(client):
     }).status_code == 400
 
 
+def test_r27_the_month_must_be_a_month_and_is_only_for_a_salary(client):
+    body = {"date": "2026-12-31", "amount": 100, "description": "X", "source": "salary"}
+    assert client.post("/api/income", json=body | {"for_month": "January"}).status_code == 422
+    assert client.post("/api/income", json=body | {"for_month": "2027-13"}).status_code == 422
+    assert client.post("/api/income", json=body | {"source": "refund", "for_month": "2027-01"}).json()["for_month"] is None
+
+
 def test_income_filters_by_source(client):
     _income(client, "2026-08-01", 32000, "salary")
     _income(client, "2026-08-05", 200, "refund")

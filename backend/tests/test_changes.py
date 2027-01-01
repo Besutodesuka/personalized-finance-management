@@ -24,7 +24,7 @@ def samples():
         "mark_as_transfer": {"expense_ids": [e], "purpose": "savings"},
         "mark_as_expense": {"transfer_id": t, "category_name": "Parents"},
         "add_income": {"amount": 50000, "description": "December salary", "source": "salary"},
-        "edit_income": {"income_id": i, "amount": 120},
+        "edit_income": {"income_id": i, "source": "salary", "for_month": "2027-02"},
         "set_limit": {"name": "Cafe", "monthly_limit": 1500},
         "set_total_budget": {"total": 36000},
         "add_category": {"name": "Pets", "wallet_name": "Relax"},

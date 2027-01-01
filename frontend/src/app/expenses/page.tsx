@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
-import { Expense, Wallet, Category, Dashboard, SuggestionList } from '@/lib/types'
+import { Expense, Wallet, Category, Dashboard, Slip, SuggestionList } from '@/lib/types'
 import { fmt, monthName, today } from '@/lib/utils'
 import { useScreen } from '@/lib/screen'
 import CategorySuggestions from '@/components/CategorySuggestions'
@@ -19,6 +19,8 @@ export default function ExpensesPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
   const [form, setForm] = useState<{ expense?: Expense } | null>(null)
   const [searching, setSearching] = useState(false)
+  const [reading, setReading] = useState('')
+  const [slips, setSlips] = useState<(Slip & { photo: string; place: string })[]>([])
   const [found, setFound] = useState<SuggestionList | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -53,6 +55,31 @@ export default function ExpensesPage() {
     }
   }
 
+  const readPhotos = async (files: File[]) => {
+    setMessage('')
+    setError('')
+    const read: Slip[] = [], photos: string[] = [], failed: string[] = []
+    for (const [i, file] of files.entries()) {
+      setReading(`Reading photo ${i + 1} of ${files.length}. The first one can take 15 seconds.`)
+      const form = new FormData()
+      form.append('file', file)
+      try {
+        read.push(await api.upload<Slip>('/expenses/slip', form))
+        photos.push(URL.createObjectURL(file))
+      } catch (e) {
+        failed.push(`Photo ${i + 1}: ${(e as Error).message}`)
+      }
+    }
+    setReading('')
+    setError(failed.join('. '))
+    setSlips(read.map((s, i) => ({ ...s, photo: photos[i], place: `${i + 1} of ${read.length}` })))
+  }
+
+  const nextPhoto = () => {
+    URL.revokeObjectURL(slips[0].photo)
+    setSlips(slips.slice(1))
+  }
+
   const deleteExpense = async (id: string) => {
     if (!confirm('Delete this expense?')) return
     await api.del(`/expenses/${id}`)
@@ -85,6 +112,11 @@ export default function ExpensesPage() {
           <label htmlFor="month" className="sr-only">Month</label>
           <input id="month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="form-input !w-auto" />
           <button className="btn btn-secondary" onClick={suggest} disabled={searching}>{searching ? 'Looking…' : 'Suggest categories'}</button>
+          <label className={`btn btn-secondary focus-within:ring-2 focus-within:ring-indigo-500 ${reading ? 'opacity-50' : 'cursor-pointer'}`}>
+            Add from photos
+            <input type="file" accept="image/*" multiple disabled={!!reading} className="sr-only"
+                   onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) readPhotos(files) }} />
+          </label>
           <button className="btn btn-primary" onClick={() => setForm({})}>+ Add expense</button>
         </div>
       </div>
@@ -96,6 +128,7 @@ export default function ExpensesPage() {
           Looking through all months for expenses without a category. The local AI can take a minute. Nothing changes yet.
         </p>
       )}
+      {reading && <p role="status" className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-900">{reading}</p>}
       {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
@@ -150,6 +183,15 @@ export default function ExpensesPage() {
       {form && (
         <ExpenseForm expense={form.expense} wallets={wallets} categories={categories}
                      onClose={() => setForm(null)} onSaved={() => { setForm(null); load(month) }} />
+      )}
+      {slips.length > 0 && (
+        <ExpenseForm key={slips[0].photo} slip={slips[0]} wallets={wallets} categories={categories} onClose={nextPhoto}
+                     onSaved={() => {
+                       const saved = slips[0].date?.slice(0, 7) ?? month  // show the month it went to
+                       nextPhoto()
+                       setMonth(saved)
+                       load(saved)
+                     }} />
       )}
     </div>
   )

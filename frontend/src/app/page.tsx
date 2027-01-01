@@ -9,14 +9,9 @@ import TypePanel from '@/components/overview/TypePanel'
 import { api } from '@/lib/api'
 import { useScreen } from '@/lib/screen'
 import { Overview, Source } from '@/lib/types'
-import { baht, monthName, shortDate } from '@/lib/utils'
+import { baht, monthName, shiftMonth, shortDate } from '@/lib/utils'
 
 const NAMES = { bank: 'bank account', credit_card: 'credit card' }
-
-function before(month: string) {
-  const [y, m] = month.split('-').map(Number)
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
-}
 
 /** Say what is missing, so a half-filled round is never read as low spending. */
 function gaps(sources: Source[]) {
@@ -39,7 +34,7 @@ export default function OverviewPage() {
   useEffect(() => { load() }, [load])
   useScreen(data?.rounds.length ? {
     page: 'overview',
-    title: `Overview, ${monthName(data.round, 'long')} round`,
+    title: `Overview, ${monthName(data.round, 'long')} card round, ${data.start} to ${data.end}`,
     filters: { round: data.round },
     totals: { spent: data.spent, previous: data.previous_spent },
     rows: data.by_type.map(({ type, amount, previous }) => ({ type, amount, previous })),
@@ -60,7 +55,8 @@ export default function OverviewPage() {
     )
   }
 
-  const previousRound = before(data.round)
+  // Every round starts and ends on the same days of the month.
+  const dates = (r: string) => `${shortDate(shiftMonth(r, -1) + data.start.slice(7))} to ${shortDate(r + data.end.slice(7))}`
   const missing = gaps(data.sources)
   const missingBefore = gaps(data.previous_sources)
   const compare = data.previous_spent > 0
@@ -69,15 +65,15 @@ export default function OverviewPage() {
     <div className="space-y-5">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{monthName(data.round, 'long')} round</h1>
+          <h1 className="text-2xl font-bold">{shortDate(data.start)} to {shortDate(data.end)}</h1>
           <select aria-label="Round" value={data.round} onChange={(e) => load(e.target.value)} className="form-input !w-auto">
             {[...new Set([...data.rounds, data.round])].sort().reverse().map((r) => (
-              <option key={r} value={r}>{monthName(r)}</option>
+              <option key={r} value={r}>{monthName(r)} ({dates(r)})</option>
             ))}
           </select>
         </div>
         <p className="text-sm text-gray-600">
-          {shortDate(data.start)} to {shortDate(data.end)}{data.is_open && ', still open'}
+          The {monthName(data.round, 'long')} card round{data.is_open && ', still open'}
         </p>
         <p className="mt-3 text-4xl font-bold">{baht(data.spent)}</p>
         <p className="text-sm text-gray-600">spent. Moving money between your own accounts and paying the card are not counted.</p>
@@ -91,9 +87,9 @@ export default function OverviewPage() {
       </header>
       <BillPanel bills={data.bills} round={data.round} onPick={load} />
       <TypePanel types={data.by_type} compare={compare} />
-      <PacePanel data={data} previousRound={previousRound} />
+      <PacePanel data={data} />
       <InstallmentPanel plans={data.installments} onChange={() => load(data.round)} />
-      <SalaryPanel salary={data.salary} />
+      <SalaryPanel salary={data.salary} onMove={load} />
     </div>
   )
 }

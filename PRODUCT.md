@@ -85,8 +85,10 @@ Outcome and constraints only, no design.
 | R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
-| R25 | Upload payment slips from the mobile banking app as pictures, one or several at once. Each slip is an expense of its own; no statement is needed. | `[DRAFT]` asked for by the owner, details not confirmed | Owner, 2026-12-31 |
+| R25 | Upload payment slips from the mobile banking app as pictures, one or several at once, chosen from the photos on the iPhone. Each slip is an expense of its own; no statement is needed. | `[CONFIRMED]` choosing photos on the iPhone; `[DRAFT]` the details below | Owner, 2026-12-31 and 2027-01-01 |
 | R26 | A slip and the statement row of the same payment count once, whichever comes first. The slip adds what the statement lacks: the name of the receiver, the time and the note. | `[DRAFT]` follows from R6; the way of linking below is not confirmed | Owner, 2026-12-31 |
+| R27 | The owner chooses the month a salary counts for. A salary that arrives at the end of a month counts for the next one, unless the owner says otherwise. | `[CONFIRMED]` | Owner, 2027-01-01 |
+| R28 | The overview shows the first and last day of a round, not only the name of a month, because "January" also holds the days from 19 December. | `[DRAFT]` follows from a question of the owner | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -96,7 +98,9 @@ How slips would work (R25 and R26, `[DRAFT]`):
 - So a slip is linked by date and amount, and by the receiver when more than one row fits. When it is still not clear, the app asks and never picks by itself.
 - The reference code is saved with the slip, so the same slip cannot be added twice.
 - The owner checks what was read before it is saved, as with a statement.
-- Slips are read on this Mac with the text recognition of macOS and the QR code on the slip. No picture leaves the Mac.
+- Slips are read on this Mac with the text recognition of macOS and the QR code on the slip. No picture is saved, and none leaves the Mac.
+
+Built on 2027-01-01: choosing photos, reading them, checking each one before it is saved, refusing the same slip twice, and a warning when the books already hold that amount on that day. Not built: joining a slip to its statement row, so that the row gets the receiver's name.
 
 **Acceptance criteria for the first slice:**
 
@@ -127,6 +131,21 @@ How slips would work (R25 and R26, `[DRAFT]`):
 | R17 | Two payments to the same receiver, for two purposes | They stay one group until the owner presses "answer one by one". Then each payment gets its own category, starting from the one already picked, and nothing is remembered for that receiver |
 | R18 | A month without a charge, and no statement that covers it | "No statement", not "missed" |
 | R18 | A price that changes once | The date, the old price and the new price are shown |
+
+**Acceptance criteria for slips, salary and round dates (R25 to R28):**
+
+| ID | Given | Expect |
+|---|---|---|
+| R25 | Three slips chosen from the photos of an iPhone | One filled-in form after the other, each with its photo; nothing is saved before the owner presses Save |
+| R25 | A slip whose amount or receiver cannot be read | That field is empty and the owner fills it in; the app does not guess |
+| R25 | A slip dated 31 ธ.ค. 69 or 31 ธ.ค. 2569 | 31 December 2026 |
+| R25 | The same slip chosen again after it was saved | It is refused, with the name of the expense that is already there |
+| R25 | A photo while the app runs in Docker | A clear message that reading photos needs the app to run on a Mac |
+| R26 | A slip for a payment that is already in the books from a statement | The form names that row, and the owner decides |
+| R26 | The statement arrives after its slip was saved | The row is marked as a duplicate and is not ticked |
+| R27 | A salary received on 31 December 2026 | It counts for January 2027 |
+| R27 | The owner picks December 2026 for that salary | It leaves the January round and counts in the December round; its date stays 31 December |
+| R28 | The January 2027 round, seen on 1 January | The page says 19 Dec to 18 Jan before it says January |
 
 **Acceptance criteria for chat, tools and budget (R19 to R24):**
 
@@ -267,3 +286,4 @@ How slips would work (R25 and R26, `[DRAFT]`):
 | 2026-12-31 | Added R25 and R26 as drafts: payment slips as single expenses, linked to the statement. The reference code cannot link them, because the statement does not print it. Added Q11. |
 | 2026-12-31 | R17: payments to one receiver can be given separate categories, as the owner asked during the release test. |
 | 2027-01-01 | The decision on Qwen4 is now ADR-005, because two decisions had the number ADR-003. |
+| 2027-01-01 | Added R27, the month a salary counts for, and R28, the dates of a round. R25: photos are chosen on the iPhone. Added their acceptance criteria. |

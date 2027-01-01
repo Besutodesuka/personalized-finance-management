@@ -29,6 +29,7 @@ def validate(data: dict) -> dict:
         "description": (data.get("description") or "").strip() or "Income",
         "source": source,
         "wallet_id": data.get("wallet_id") or None,
+        "for_month": data.get("for_month") if source == "salary" else None,
     }
 
 

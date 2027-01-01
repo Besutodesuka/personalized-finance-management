@@ -2,14 +2,14 @@
 import { Line } from 'react-chartjs-2'
 import { CategoryScale, Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip } from 'chart.js'
 import { Overview } from '@/lib/types'
-import { baht, fmt, monthName, shortDate } from '@/lib/utils'
+import { baht, fmt, shortDate } from '@/lib/utils'
 
 ChartJS.register(CategoryScale, LinearScale, LineElement, PointElement, Tooltip)
 
 const NOW = '#257de0'
 const BEFORE = '#8a8a8a'
 
-export default function PacePanel({ data: d, previousRound }: { data: Overview; previousRound: string }) {
+export default function PacePanel({ data: d }: { data: Overview }) {
   const diff = d.spent - d.previous_same_day
   const hasPrevious = d.previous_spent > 0
   const dayLabel = (day: number) => {
@@ -31,11 +31,11 @@ export default function PacePanel({ data: d, previousRound }: { data: Overview; 
       </h2>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-5" style={{ background: NOW }} /> {monthName(d.round)}: {baht(d.spent)}
+          <span className="h-0.5 w-5" style={{ background: NOW }} /> This round: {baht(d.spent)}
         </span>
         {hasPrevious && (
           <span className="flex items-center gap-2">
-            <span className="h-0.5 w-5" style={{ background: BEFORE }} /> {monthName(previousRound)}: {baht(d.previous_same_day)}
+            <span className="h-0.5 w-5" style={{ background: BEFORE }} /> Last round: {baht(d.previous_same_day)}
             {d.through_day < d.days && ` by the same day, ${baht(d.previous_spent)} in all`}
           </span>
         )}
@@ -46,9 +46,9 @@ export default function PacePanel({ data: d, previousRound }: { data: Overview; 
           data={{
             labels: d.pace.map((p) => p.day),
             datasets: [
-              { label: monthName(d.round), data: d.pace.map((p) => p.current), borderColor: NOW, backgroundColor: NOW,
+              { label: 'This round', data: d.pace.map((p) => p.current), borderColor: NOW, backgroundColor: NOW,
                 borderWidth: 2, pointRadius: endDot(d.through_day - 1), pointHoverRadius: 5, pointBorderColor: '#fff', pointBorderWidth: 2 },
-              ...(hasPrevious ? [{ label: monthName(previousRound), data: d.pace.map((p) => p.previous), borderColor: BEFORE,
+              ...(hasPrevious ? [{ label: 'Last round', data: d.pace.map((p) => p.previous), borderColor: BEFORE,
                 backgroundColor: BEFORE, borderWidth: 2, pointRadius: endDot(lastBefore), pointHoverRadius: 5,
                 pointBorderColor: '#fff', pointBorderWidth: 2 }] : []),
             ],

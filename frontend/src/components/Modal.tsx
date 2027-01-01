@@ -23,7 +23,7 @@ export default function Modal({ open, label, onClose, children }: Props) {
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={label} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 relative">
+      <div role="dialog" aria-modal="true" aria-label={label} className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-full overflow-y-auto p-6 relative">
         <button
           onClick={onClose}
           aria-label="Close"
