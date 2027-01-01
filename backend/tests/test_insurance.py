@@ -219,9 +219,9 @@ def test_claim_on_missing_policy_404(client):
 # --- AI tool path (FR-18/FR-19) ---
 
 def test_ai_tool_add_policy_applies_guardrails(client):
-    from routers.chat import _execute_tool
+    from tool_helper import use
     # travel can never be deductible even via the AI tool
-    res = _execute_tool("add_insurance_policy", {
+    res = use("add_insurance_policy", **{
         "type": "travel", "insurer": "Bangkok Insurance", "premium": 1500,
         "tax_deductible": True, "tax_deduction_bucket": "health_self"})
     assert res["ok"] is False
@@ -229,11 +229,11 @@ def test_ai_tool_add_policy_applies_guardrails(client):
 
 
 def test_ai_tool_add_policy_success(client):
-    from routers.chat import _execute_tool
-    res = _execute_tool("add_insurance_policy", {
+    from tool_helper import use
+    res = use("add_insurance_policy", **{
         "type": "health", "insurer": "Muang Thai", "premium": 20000})
     assert res["ok"] is True
-    assert res["type"] == "health"
+    assert "health" in res["summary"]
     # Confirm it created a linked subscription too via list tool
-    listed = _execute_tool("list_insurance", {})
+    listed = use("list_insurance")
     assert any(p["insurer"] == "Muang Thai" for p in listed["policies"])

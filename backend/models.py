@@ -1,7 +1,7 @@
 """Pydantic request/response schemas."""
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Wallet(BaseModel):
@@ -14,7 +14,8 @@ class Wallet(BaseModel):
 class Category(BaseModel):
     name: str
     wallet_id: str
-    type: str = "daily"
+    type: Optional[str] = None  # a tag: daily|subscription|unexpected
+    budget: Optional[float] = Field(None, gt=0)  # a monthly limit that only informs
 
 
 class Expense(BaseModel):
@@ -23,7 +24,7 @@ class Expense(BaseModel):
     description: str
     category_id: str
     wallet_id: str
-    type: str = "planned"
+    type: Optional[Literal["planned", "unexpected"]] = None
 
 
 class Subscription(BaseModel):
@@ -78,7 +79,25 @@ class ChatHistoryItem(BaseModel):
     content: str
 
 
+class Screen(BaseModel):
+    """What the open page shows, sent along with a chat message."""
+    page: str
+    title: str
+    filters: dict[str, str] = {}
+    rows: list[dict[str, str | float | None]] = []
+    totals: dict[str, str | float] = {}
+
+
 class ChatMessage(BaseModel):
     message: str
+    screen: Optional[Screen] = None
     session_id: Optional[str] = None
     history: list[ChatHistoryItem] = []
+
+
+class Income(BaseModel):
+    date: str  # YYYY-MM-DD
+    amount: float
+    description: str
+    source: str = "other"  # salary|transfer|refund|interest|investment|other
+    wallet_id: Optional[str] = None

@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
+import { useScreen } from '@/lib/screen'
 import {
   InsurancePolicy,
   InsuranceClaim,
@@ -8,7 +9,7 @@ import {
   TaxDeductionBucket,
   ClaimStatus,
 } from '@/lib/types'
-import { fmt } from '@/lib/utils'
+import { fmt, today } from '@/lib/utils'
 import Modal from '@/components/Modal'
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,13 @@ export default function InsurancePage() {
   useEffect(() => {
     load()
   }, [load])
+  useScreen({
+    page: 'insurance',
+    title: 'Insurance',
+    rows: policies.map((p) => ({
+      id: p.id, type: p.type, insurer: p.insurer, premium: p.premium, cycle: p.billing_cycle, renewal_date: p.renewal_date,
+    })),
+  }, load)
 
   const del = async (id: string) => {
     if (!confirm('Delete (deactivate) this policy?')) return
@@ -522,7 +530,7 @@ function PolicyModal({
   }
 
   return (
-    <Modal open onClose={onClose}>
+    <Modal open label={policy ? 'Edit Policy' : 'Add Policy'} onClose={onClose}>
       <h2 className="text-lg font-semibold mb-4">{policy ? 'Edit Policy' : 'Add Policy'}</h2>
       <form onSubmit={submit} className="max-h-[70vh] overflow-y-auto pr-1">
         <div className="form-group">
@@ -732,7 +740,7 @@ function PolicyDetailModal({
   const totalPaid = (claims ?? []).reduce((a, c) => a + (c.amount_paid ?? 0), 0)
 
   return (
-    <Modal open onClose={onClose}>
+    <Modal open label="Policy details" onClose={onClose}>
       <div className="max-h-[75vh] overflow-y-auto pr-1">
         <div className="flex items-start gap-3 mb-4">
           <span className="text-3xl">{meta.icon}</span>
@@ -780,7 +788,7 @@ function PolicyDetailModal({
             <div className="grid grid-cols-2 gap-3">
               <div className="form-group mb-0">
                 <label className="form-label" htmlFor="c_date">Date</label>
-                <input id="c_date" name="date" type="date" required className="form-input" defaultValue={new Date().toISOString().slice(0, 10)} />
+                <input id="c_date" name="date" type="date" required className="form-input" defaultValue={today()} />
               </div>
               <div className="form-group mb-0">
                 <label className="form-label" htmlFor="c_status">Status</label>

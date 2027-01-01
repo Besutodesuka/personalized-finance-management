@@ -42,13 +42,41 @@
   .progress-fill {
     @apply h-full rounded-full transition-all;
   }
+  /* Work is going on, but how much is left is not known yet. */
+  .progress-wait {
+    @apply h-full w-1/4 rounded-full;
+    animation: progress-wait 1.6s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-wait {
+      @apply w-full opacity-40;
+      animation: none;
+    }
+  }
+  /* !flex: Tailwind has a utility with this name that would turn it into a bulleted list. */
   .list-item {
-    @apply flex items-center justify-between py-3 border-b border-gray-50 last:border-0;
+    @apply !flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-1 py-3 border-b border-gray-50 last:border-0;
   }
   .badge {
     @apply text-xs font-medium bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full;
   }
   .type-tag {
     @apply text-xs font-medium px-2 py-0.5 rounded-full;
+  }
+}
+
+@keyframes progress-wait {
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* A page's own bar at the bottom must stay clear of the chat button and the docked chat. */
+body:has(main .fixed.bottom-0) .chat-button {
+  bottom: 6rem;
+}
+@media (min-width: 1280px) {
+  body:has(.chat-panel) main .fixed.bottom-0 {
+    right: 400px;
   }
 }

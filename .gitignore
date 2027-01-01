@@ -7,3 +7,12 @@ node_modules/
 *.log
 data/*.db
 .next/
+data/statements/
+.venv/
+# This repository is public: no books, no statements.
+*.db
+*.db-*
+*.db.*
+*.sqlite*
+*.pdf
+example_input/

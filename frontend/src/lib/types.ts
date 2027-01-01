@@ -10,7 +10,9 @@ export interface Category {
   id: string
   name: string
   wallet_id: string
-  type: 'daily' | 'subscription' | 'unexpected'
+  type: 'daily' | 'subscription' | 'unexpected' | null
+  /** Monthly limit; null = no limit. */
+  budget: number | null
 }
 
 export interface Expense {
@@ -20,7 +22,26 @@ export interface Expense {
   description: string
   category_id: string
   wallet_id: string
-  type: 'planned' | 'unexpected'
+  /** Optional tag; null = none. */
+  type: 'planned' | 'unexpected' | null
+  subscription_id?: string | null
+}
+
+export interface CategorySuggestion {
+  payee: string
+  description: string
+  total: number
+  category_id: string | null
+  /** Set when this payee was marked as a transfer before. */
+  purpose: string | null
+  matched_by: 'remembered' | 'rule' | 'ai' | null
+  expenses: Pick<Expense, 'id' | 'date' | 'amount' | 'description'>[]
+}
+
+export interface SuggestionList {
+  /** Why the local AI could not answer; the other suggestions are still there. */
+  ai_error: string | null
+  suggestions: CategorySuggestion[]
 }
 
 export interface Subscription {
@@ -32,6 +53,26 @@ export interface Subscription {
   renewal_date: string | null
   wallet_id: string
   active: boolean
+  history?: {
+    total_paid: number
+    count: number
+    last_date: string | null
+    last_amount: number | null
+    price_changes: { date: string; from: number; to: number }[]
+    /** Expected dates without a charge, although a statement for that day was read. */
+    missed: string[]
+    /** Expected dates that no statement covers, so nobody knows. */
+    no_statement: string[]
+  }
+}
+
+export interface SubscriptionCandidate {
+  name: string
+  amount: number
+  billing_cycle: 'monthly' | 'yearly'
+  /** An existing subscription with the same payee and price. */
+  subscription_id: string | null
+  charges: Pick<Expense, 'id' | 'date' | 'amount'>[]
 }
 
 export type InsuranceType =
@@ -111,4 +152,144 @@ export interface Dashboard {
   today_count: number
   recent_expenses: Expense[]
   daily_chart: { date: string; amount: number }[]
+  category_breakdown: { category_id: string; name: string; wallet_id: string; spent: number; budget: number | null }[]
+  over_limit: { kind: 'wallet' | 'category'; id: string; name: string; spent: number; budget: number; over: number }[]
+}
+
+export type IncomeSource = 'salary' | 'transfer' | 'refund' | 'interest' | 'investment' | 'other'
+
+export interface Income {
+  id: string
+  date: string
+  amount: number
+  description: string
+  source: IncomeSource
+  wallet_id: string | null
+}
+
+export type RowKind = 'expense' | 'income' | 'transfer'
+
+export interface StatementRow {
+  index: number
+  payee: string
+  date: string
+  description: string
+  amount: number
+  direction: 'debit' | 'credit'
+  kind: RowKind
+  category_id: string | null
+  purpose: string | null
+  source: string | null
+  line_type: string | null
+  installment_no: number | null
+  installment_total: number | null
+  matched_by: 'rule' | 'ai' | 'remembered' | null
+  duplicate: boolean
+  include: boolean
+}
+
+export interface StatementSummary {
+  id: string
+  created_at: string
+  status: 'processing' | 'review' | 'imported' | 'failed'
+  error: string | null
+  provider: string
+  filename: string
+  doc_type: 'bank' | 'credit_card'
+  bank: string | null
+  account_last4: string | null
+  period_start: string | null
+  period_end: string | null
+  due_date: string | null
+  total_due: number | null
+  check: { ok: boolean; difference: number | null; message: string } | null
+  row_count: number
+  /** Pages of the original that can be shown. 0 once the app was restarted or the rows were added. */
+  pages: number
+  /** Only while the file is being read. `total` is null when the PDF's lines could not be counted. */
+  progress: {
+    done: number
+    total: number | null
+    latest: { description: string; amount: unknown } | null
+    seconds: number
+  } | null
+}
+
+export interface Statement extends StatementSummary {
+  rows: StatementRow[]
+}
+
+export interface ProviderList {
+  default: string
+  providers: { id: string; label: string; model: string; available: boolean }[]
+}
+
+export interface Source {
+  doc_type: 'bank' | 'credit_card'
+  covered_days: number
+  days: number
+  last_day: number
+}
+
+export interface Bill {
+  round: string
+  statement_date: string
+  due_date: string | null
+  status: 'paid_full' | 'partly_paid' | 'unpaid' | 'unknown'
+  carried_over: number
+  purchases: number
+  installments: number
+  interest: number
+  fees: number
+  total_due: number
+  minimum_due: number | null
+  paid: number | null
+}
+
+export interface Installment {
+  key: string
+  label: string
+  named: boolean
+  monthly: number
+  no: number | null
+  total: number | null
+  remaining_months: number | null
+  remaining_amount: number | null
+  ends: string | null
+  last_billed: string
+  status: 'active' | 'finished' | 'stopped'
+}
+
+export interface TypeSpend {
+  type: string
+  amount: number
+  previous: number
+  top: { description: string; amount: number }[]
+}
+
+export interface PacePoint {
+  day: number
+  current: number | null
+  previous: number | null
+}
+
+export interface Overview {
+  round: string
+  start: string
+  end: string
+  days: number
+  through_day: number
+  is_open: boolean
+  rounds: string[]
+  spent: number
+  previous_spent: number
+  previous_same_day: number
+  pace: PacePoint[]
+  by_type: TypeSpend[]
+  sources: Source[]
+  previous_sources: Source[]
+  previous_missing: string[]
+  bills: Bill[]
+  installments: Installment[]
+  salary: { income: number; items: { key: string; amount: number }[] }
 }
