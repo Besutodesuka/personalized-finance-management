@@ -20,6 +20,11 @@ def create_category(cat: Category):
     return item
 
 
+def take_expenses_along(conn, cat_id: str, old_wallet: str, new_wallet: str) -> None:
+    """An expense that the owner put in another wallet than its category's stays there."""
+    conn.execute("UPDATE expenses SET wallet_id=? WHERE category_id=? AND wallet_id=?", (new_wallet, cat_id, old_wallet))
+
+
 @router.put("/{cat_id}")
 def update_category(cat_id: str, cat: Category):
     with get_db() as conn:
@@ -31,8 +36,7 @@ def update_category(cat_id: str, cat: Category):
             # A category that is its own group is renamed there too. The salary split finds two of them by name.
             data["spend_type"] = old["name"] if old["name"] in ("Parents", "Investment") else None
         r = update(conn, "categories", cat_id, data)
-        conn.execute("UPDATE expenses SET wallet_id=? WHERE category_id=? AND wallet_id=?",
-                     (cat.wallet_id, cat_id, old["wallet_id"]))
+        take_expenses_along(conn, cat_id, old["wallet_id"], cat.wallet_id)
     return row_to_dict(r)
 
 

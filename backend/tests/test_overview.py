@@ -69,28 +69,46 @@ def test_r8_round_bounds():
     assert bounds("2027-01") == ("2026-12-19", "2027-01-18")
 
 
-def test_r8_card_line_belongs_to_the_statement_that_billed_it(client, book):
-    sid = book.card("2026-12-18", due=1000)
-    book.spend("2026-08-01", 1000, sid=sid, line_type="installment", no=5, total=10)
-    assert view(client, "2026-12")["spent"] == 1000
+@pytest.mark.parametrize("date", ["2026-12-01", "2026-12-19", "2026-12-31"])
+def test_r8_bank_spending_follows_the_calendar(client, book, date):
+    book.spend(date, 70)
+    assert view(client, "2026-12")["spent"] == 70
+    assert view(client, "2027-01")["spent"] == 0
 
 
-def test_r8_opens_on_the_latest_round_with_data(client, book):
+def test_r8_card_line_belongs_to_the_month_its_bill_closes_in(client, book):
+    december, january = book.card("2026-12-18", due=1000), book.card("2027-01-18", due=5)
+    book.spend("2026-08-01", 1000, sid=december, line_type="installment", no=5, total=10)
+    book.spend("2026-11-19", 20, sid=december)
+    book.spend("2026-12-18", 3, sid=december)
+    book.spend("2026-12-19", 5, sid=january)
+    assert view(client, "2026-12")["spent"] == 1023
+    assert view(client, "2027-01")["spent"] == 5
+
+
+def test_r28_says_which_days_are_counted(client):
+    d = view(client, "2026-12")
+    assert (d["start"], d["end"], d["days"]) == ("2026-12-01", "2026-12-31", 31)
+    assert (d["card_start"], d["card_end"]) == ("2026-11-19", "2026-12-18")
+    assert view(client, "2027-02")["end"] == "2027-02-28"
+
+
+def test_r8_opens_on_the_latest_month_with_data(client, book):
     book.spend("2026-11-30", 10)
-    assert client.get("/api/overview?today=2027-02-10").json()["round"] == "2026-12"
+    assert client.get("/api/overview?today=2027-02-10").json()["round"] == "2026-11"
 
 
-def test_r8_opens_on_the_latest_card_round_not_the_open_one(client, book):
+def test_r8_opens_on_the_latest_card_bill_not_the_open_month(client, book):
     book.card("2026-12-18", due=100)
-    book.spend("2026-12-20", 10)
-    d = client.get("/api/overview?today=2026-12-27").json()
-    assert (d["round"], d["rounds"]) == ("2026-12", ["2026-12", "2027-01"])
+    book.spend("2027-01-03", 10)
+    d = client.get("/api/overview?today=2027-01-05").json()
+    assert (d["round"], d["rounds"], d["is_open"]) == ("2026-12", ["2026-12", "2027-01"], False)
 
 
 def test_r8_empty_app_still_answers(client):
     d = client.get("/api/overview?today=2026-12-27").json()
-    assert d["round"] == "2027-01"
-    assert d["spent"] == 0
+    assert (d["round"], d["is_open"]) == ("2026-12", True)
+    assert (d["spent"], d["cash_flow"]) == (0, [])
 
 
 def test_r8_bad_round_is_refused(client):
@@ -100,32 +118,45 @@ def test_r8_bad_round_is_refused(client):
 # --- R12: like for like ---
 
 def test_r12_compares_the_same_number_of_days(client, book):
-    book.spend("2026-10-20", 100)   # day 2 of the previous round
-    book.spend("2026-11-15", 900)   # day 28 of the previous round
-    book.spend("2026-11-30", 300)   # day 12 of this round, and the last data we have
+    book.spend("2026-11-02", 100)
+    book.spend("2026-11-28", 900)
+    book.spend("2026-12-12", 300)   # the last data we have
     d = view(client, "2026-12")
     assert d["through_day"] == 12
     assert d["previous_same_day"] == 100
     assert d["previous_spent"] == 1000
 
 
-def test_r12_a_closed_card_round_compares_in_full(client, book):
+def test_r12_a_closed_card_bill_compares_in_full(client, book):
     book.spend("2026-11-15", 900, sid=book.card("2026-11-18", due=900))
     book.spend("2026-11-30", 300, sid=book.card("2026-12-18", due=300))
     d = view(client, "2026-12")
-    assert d["through_day"] == 30
-    assert d["previous_same_day"] == 900
+    assert (d["through_day"], d["previous_same_day"]) == (18, 900)
+
+
+def test_r12_a_card_bill_does_not_complete_the_bank_month(client, book):
+    """The card closes on the 18th. The bank data decides how far the rest of the month is known."""
+    book.card("2026-12-18", due=300)
+    book.spend("2026-11-25", 400)
+    book.spend("2026-12-20", 10)
+    d = view(client, "2026-12")
+    assert (d["through_day"], d["previous_same_day"]) == (20, 0)
 
 
 def test_r12_running_total_ends_at_the_amount_spent(client, book):
-    book.spend("2026-11-20", 100)
-    book.spend("2026-11-22", 50)
+    book.spend("2026-12-02", 100)
+    book.spend("2026-12-04", 50)
     pace = [p["current"] for p in view(client, "2026-12")["pace"] if p["current"] is not None]
     assert pace == [0, 100, 100, 150]
 
 
-def test_r12_says_when_the_previous_round_is_incomplete(client, book):
-    book.spend("2026-10-30", 5, sid=book.bank("2026-11-18"))
+def test_r12_a_card_purchase_before_the_first_stands_on_day_one(client, book):
+    book.spend("2026-11-25", 80, sid=book.card("2026-12-18", due=80))
+    assert view(client, "2026-12")["pace"][0]["current"] == 80
+
+
+def test_r12_says_when_the_previous_month_is_incomplete(client, book):
+    book.spend("2026-11-10", 5, sid=book.bank("2026-11-18"))
     book.spend("2026-11-30", 300, sid=book.card("2026-12-18", due=300))
     assert view(client, "2026-12")["previous_missing"] == ["credit_card"]
 
@@ -133,19 +164,36 @@ def test_r12_says_when_the_previous_round_is_incomplete(client, book):
 # --- R5: types ---
 
 def test_r5_food_groups_its_categories_and_compares(client, book):
-    book.spend("2026-10-25", 50, "Cafe")
-    book.spend("2026-11-15", 999, "Cafe")   # later than day 12, so not like for like
-    book.spend("2026-11-30", 200, "Dining Out")
-    book.spend("2026-11-30", 100, "Groceries & Convenience")
+    book.spend("2026-11-05", 50, "Cafe")
+    book.spend("2026-11-25", 999, "Cafe")   # later than day 12, so not like for like
+    book.spend("2026-12-12", 200, "Dining Out")
+    book.spend("2026-12-12", 100, "Groceries & Convenience")
     food = next(t for t in view(client, "2026-12")["by_type"] if t["type"] == "Food")
     assert (food["amount"], food["previous"]) == (300, 50)
 
 
 def test_r5_types_add_up_to_the_total(client, book):
     for cat, amount in [("Gifts & Events", 10), ("Health", 20), ("Self-care", 30), ("Entertainment", 40), ("Transport", 5)]:
-        book.spend("2026-11-30", amount, cat)
+        book.spend("2026-12-10", amount, cat)
     d = view(client, "2026-12")
     assert sum(t["amount"] for t in d["by_type"]) == d["spent"] == 105
+
+
+# --- R30: what was paid by credit card ---
+
+def test_r30_card_spending_is_told_apart(client, book):
+    book.spend("2026-12-02", 300, sid=book.card("2026-12-18", due=300), desc="SUSHI BAR")
+    book.spend("2026-12-03", 100, sid=book.bank("2026-12-31"), desc="SUSHI BAR")
+    book.spend("2026-12-04", 50, desc="typed by hand")
+    d = view(client, "2026-12")
+    assert (d["spent"], d["spent_on_card"]) == (450, 300)
+    assert d["by_type"][0]["top"] == [
+        {"description": "SUSHI BAR", "on_card": True, "amount": 300},
+        {"description": "SUSHI BAR", "on_card": False, "amount": 100},
+        {"description": "typed by hand", "on_card": False, "amount": 50}]
+    assert {e["amount"]: e["on_card"] for e in client.get("/api/expenses?month=2026-12").json()} == {
+        300: True, 100: False, 50: False}
+    assert client.get("/api/dashboard?month=2026-12").json()["recent_expenses"][-1]["on_card"] is True
 
 
 # --- R11: the bill ---
@@ -229,18 +277,43 @@ def test_r4_owner_can_name_the_product(client, book):
 # --- R7: where the salary went ---
 
 def test_r7_salary_split_counts_the_card_once(client, book):
-    bank, card = book.bank("2026-12-18"), book.card("2026-12-18", due=8000)
-    book.earn("2026-11-28", 50000, sid=bank)
-    book.spend("2026-11-29", 10000, "Parents", sid=bank)
-    book.move("2026-11-29", 5000, "savings", sid=bank)
-    book.move("2026-11-29", 7000, "investment", sid=bank)
-    book.move("2026-12-01", 9000, "own_account", sid=bank)
-    book.spend("2026-12-01", 4000, "Dining Out", sid=bank)
+    bank, card = book.bank("2026-12-31"), book.card("2026-12-18", due=8000)
+    book.earn("2026-11-30", 50000, sid=bank)
+    book.spend("2026-12-01", 10000, "Parents", sid=bank)
+    book.move("2026-12-01", 5000, "savings", sid=bank)
+    book.move("2026-12-01", 7000, "investment", sid=bank)
+    book.move("2026-12-03", 9000, "own_account", sid=bank)
+    book.spend("2026-12-20", 4000, "Dining Out", sid=bank)
     book.spend("2026-12-02", 8000, "Shopping", sid=card)   # paid by the money already moved
     s = view(client, "2026-12")["salary"]
     assert s["income"] == 50000
     assert {i["key"]: i["amount"] for i in s["items"]} == {
         "parents": 10000, "savings": 5000, "investment": 7000, "card": 9000, "other": 4000, "left": 15000}
+
+
+# --- R29: cash flow ---
+
+def test_r29_cash_flow_counts_what_enters_and_leaves_the_bank(client, book):
+    bank, card = book.bank("2026-12-31"), book.card("2026-12-18", due=8000)
+    book.earn("2026-11-30", 50000, sid=bank)                      # counts for December
+    book.earn("2026-12-05", 200, source="transfer", sid=bank)
+    book.move("2026-12-06", 300, "own_account", sid=bank, direction="credit")
+    book.spend("2026-12-07", 4000, sid=bank)
+    book.spend("2026-12-08", 1000, "Parents", sid=bank)
+    book.spend("2026-12-02", 8000, "Shopping", sid=card)          # the payment below pays it
+    book.move("2026-12-03", 9000, "card_payment", sid=bank)
+    book.move("2026-12-04", 5000, "savings", sid=bank)
+    book.move("2026-12-04", 7000, "investment", sid=bank)
+    assert view(client, "2026-12")["cash_flow"] == [
+        {"month": "2026-12", "salary": 50000, "other_in": 500, "spent": 5000, "card": 9000, "saved": 12000, "left": 24500}]
+
+
+def test_r29_shows_up_to_six_months_and_no_empty_ones(client, book):
+    for month in ("2026-04", "2026-05", "2026-06", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"):
+        book.spend(f"{month}-10", 10)
+    book.spend("2026-07-10", 10, sid=book.card("2026-07-18", due=10))   # the card alone moves no money
+    assert [f["month"] for f in view(client, "2026-11")["cash_flow"]] == [
+        "2026-05", "2026-06", "2026-08", "2026-09", "2026-10", "2026-11"]
 
 
 # --- R27: the month a salary counts for ---
@@ -265,11 +338,11 @@ def test_r27_the_owner_moves_a_salary_to_another_month(client):
     assert view(client, "2027-01")["salary"]["income"] == 0
 
 
-def test_r27_a_moved_salary_does_not_make_a_round_look_complete(client, book):
-    """31 December lies after the December round, which would read as "data until the last day"."""
-    book.spend("2026-11-20", 100)
-    pay(client, for_month="2026-12")
-    assert view(client, "2026-12")["through_day"] == 2
+def test_r27_a_moved_salary_does_not_make_a_month_look_complete(client, book):
+    """Its date, 31 December, lies after November, which would read as "data until the last day"."""
+    book.spend("2026-11-02", 100)
+    pay(client, for_month="2026-11")
+    assert view(client, "2026-11")["through_day"] == 2
 
 
 # --- Old data ---

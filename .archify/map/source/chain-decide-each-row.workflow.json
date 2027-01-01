@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "revision": "e590c5870fb31603f69a6e467582be87263b1368",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -80,8 +80,8 @@
    "sources": [
     {
      "path": "backend/statement_parser.py",
-     "line": 393,
-     "end_line": 408
+     "line": 395,
+     "end_line": 410
     }
    ],
    "detail": "`apply_rules` only gets money going out that has no kind yet."
@@ -246,8 +246,8 @@
    "citations": [
     {
      "path": "backend/statement_parser.py",
-     "line": 406,
-     "end_line": 406
+     "line": 408,
+     "end_line": 408
     }
    ]
   },

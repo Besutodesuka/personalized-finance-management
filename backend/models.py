@@ -11,6 +11,10 @@ class Wallet(BaseModel):
     icon: str = "💰"
 
 
+class WalletCategories(BaseModel):
+    category_ids: list[str]
+
+
 class Category(BaseModel):
     name: str
     wallet_id: str
@@ -72,10 +76,6 @@ class InsuranceClaim(BaseModel):
 
 class ClaimStatusUpdate(BaseModel):
     status: str  # submitted|approved|paid|rejected
-
-
-class MasterWalletAdjust(BaseModel):
-    amount: float  # positive = add, negative = subtract
 
 
 class ChatHistoryItem(BaseModel):

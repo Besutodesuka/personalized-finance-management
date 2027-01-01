@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
-import { Category, Dashboard, MasterWallet, RefillResult, Wallet } from '@/lib/types'
+import { Category, Dashboard, MasterWallet, Wallet } from '@/lib/types'
 import { baht, fmt, monthName, pct, today } from '@/lib/utils'
 import { useScreen } from '@/lib/screen'
 import LimitNotice from '@/components/LimitNotice'
@@ -16,21 +16,19 @@ const TAG_COLORS = {
 type Form =
   | { kind: 'wallet'; wallet?: Wallet }
   | { kind: 'category'; cat?: Category }
+  | { kind: 'contents'; wallet: Wallet }
 
 export default function CategoriesPage() {
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
-  const [master, setMaster] = useState<MasterWallet>({ balance: 0 })
+  const [master, setMaster] = useState<MasterWallet | null>(null)
   const [month, setMonth] = useState(today().slice(0, 7))
   const [form, setForm] = useState<Form | null>(null)
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [editLimit, setEditLimit] = useState<string | null>(null)
-  const [adjustAmount, setAdjustAmount] = useState('')
-  const [adjustError, setAdjustError] = useState('')
-  const [refillMsg, setRefillMsg] = useState('')
 
   const load = useCallback(async (m: string) => {
     try {
@@ -64,10 +62,11 @@ export default function CategoriesPage() {
       ...wallets.map((w) => ({ id: w.id, kind: 'wallet', name: w.name, spent: walletSpent(w.id), limit: w.budget || null })),
       ...categories.map((c) => ({ id: c.id, kind: 'category', name: c.name, spent: categorySpent(c.id), limit: c.budget })),
     ],
-    totals: { master_balance: master.balance, total_limits: totalAllocation },
+    totals: { master_balance: master?.balance ?? 0, total_limits: totalAllocation },
   }, () => load(month))
 
-  const formTitle = form ? `${(form.kind === 'wallet' ? form.wallet : form.cat) ? 'Edit' : 'Add'} ${form.kind}` : ''
+  const formTitle = !form ? '' : form.kind === 'contents' ? `Categories in ${form.wallet.name}`
+    : `${(form.kind === 'wallet' ? form.wallet : form.cat) ? 'Edit' : 'Add'} ${form.kind}`
   const open = (f: Form) => { setFormError(''); setBusy(false); setForm(f) }
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -75,7 +74,9 @@ export default function CategoriesPage() {
     if (!form) return
     const fd = new FormData(e.currentTarget)
     const text = (name: string) => fd.get(name) as string
-    const [path, id, body] = form.kind === 'wallet'
+    const [path, id, body] = form.kind === 'contents'
+      ? ['/wallets', `${form.wallet.id}/categories`, { category_ids: fd.getAll('category') }]
+      : form.kind === 'wallet'
       ? ['/wallets', form.wallet?.id, {
           name: text('name'), budget: parseFloat(text('budget')), icon: text('icon'), color: text('color'),
         }]
@@ -121,30 +122,6 @@ export default function CategoriesPage() {
     const budget = parseFloat(value)
     if (isNaN(budget) || budget < 0 || budget === w.budget) return
     change(() => api.put(`/wallets/${w.id}`, { ...w, budget }))
-  }
-
-  const applyAdjust = async (sign: 1 | -1) => {
-    const val = parseFloat(adjustAmount)
-    if (isNaN(val) || val <= 0) { setAdjustError('Enter a positive amount'); return }
-    setAdjustError('')
-    try {
-      setMaster(await api.post<MasterWallet>('/master-wallet/adjust', { amount: sign * val }))
-      setAdjustAmount('')
-    } catch (e) {
-      setAdjustError((e as Error).message)
-    }
-  }
-
-  const refill = async () => {
-    if (!confirm(`Deduct ฿${fmt(totalAllocation)} from master wallet to refill all wallets?`)) return
-    setRefillMsg('')
-    try {
-      const r = await api.post<RefillResult>('/master-wallet/refill', {})
-      setMaster({ balance: r.new_balance })
-      setRefillMsg(`Refilled ฿${fmt(r.deducted)} → new master balance ฿${fmt(r.new_balance)}`)
-    } catch (e) {
-      setRefillMsg((e as Error).message)
-    }
   }
 
   const bar = (spent: number, limit: number, color: string, thin = false) => (
@@ -257,6 +234,8 @@ export default function CategoriesPage() {
 
               <div className="mt-3 border-t border-gray-100">
                 {items.length ? categoryList(items, w.color) : <p className="py-2 text-sm text-gray-600">No categories yet</p>}
+                <button className="btn btn-secondary mt-2 w-full justify-center" aria-label={`Choose categories of ${w.name}`}
+                        onClick={() => open({ kind: 'contents', wallet: w })}>Choose categories</button>
               </div>
             </section>
           )
@@ -270,68 +249,56 @@ export default function CategoriesPage() {
         )}
       </div>
 
-      {/* Master Wallet */}
-      <div className="card border-2 border-indigo-200 bg-indigo-50/50 !p-4 sm:!p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div>
-            <h2 className="text-lg font-bold text-indigo-800">🏦 Master Wallet</h2>
-            <p className="text-sm text-indigo-600">Top-up here, then refill wallets monthly</p>
-          </div>
-          <div className="sm:text-right">
-            <div className="text-3xl font-bold text-indigo-700">{baht(master.balance)}</div>
-            <div className="text-xs text-indigo-600 mt-0.5">
-              Total allocation: ฿{fmt(totalAllocation)}/mo
-              {master.balance >= totalAllocation
-                ? <span className="ml-1 text-emerald-700">✓ covered</span>
-                : <span className="ml-1 text-red-600">⚠ short ฿{fmt(totalAllocation - master.balance)}</span>}
+      {master && (
+        <section aria-label="Master Wallet" className="card border-2 border-indigo-200 bg-indigo-50/50 !p-4 sm:!p-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="max-w-prose">
+              <h2 className="text-lg font-bold text-indigo-800">🏦 Master Wallet</h2>
+              <p className="text-sm text-indigo-700">
+                Money in minus money out of every item in the app. To change it, add, edit or delete an item.
+                What was in your account before the first item is not in it.
+              </p>
             </div>
+            <div className="text-3xl font-bold text-indigo-700">{baht(master.balance)}</div>
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 items-end">
-          <div className="flex-1 min-w-[160px]">
-            <label htmlFor="master-amount" className="text-xs text-gray-600 mb-1 block">Amount (฿)</label>
-            <input
-              id="master-amount"
-              type="number"
-              value={adjustAmount}
-              onChange={(e) => { setAdjustAmount(e.target.value); setAdjustError('') }}
-              placeholder="e.g. 5000"
-              min="0"
-              step="100"
-              className="form-input"
-              onKeyDown={(e) => e.key === 'Enter' && applyAdjust(1)}
-            />
-            {adjustError && <p role="alert" className="text-xs text-red-600 mt-1">{adjustError}</p>}
-          </div>
-          <button className="btn bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => applyAdjust(1)}>
-            + Add
-          </button>
-          <button className="btn bg-red-500 text-white hover:bg-red-600" onClick={() => applyAdjust(-1)}>
-            − Subtract
-          </button>
-          <button
-            className="btn btn-primary"
-            onClick={refill}
-            disabled={master.balance < totalAllocation}
-            title={master.balance < totalAllocation ? `Need ฿${fmt(totalAllocation)} to refill` : 'Distribute monthly budgets'}
-          >
-            ↓ Refill Wallets (฿{fmt(totalAllocation)})
-          </button>
-        </div>
-        {refillMsg && (
-          <p role="status" className={`text-sm mt-2 ${refillMsg.startsWith('Refilled') ? 'text-emerald-700' : 'text-red-600'}`}>
-            {refillMsg}
-          </p>
-        )}
-      </div>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
+            {([
+              ['Money in', master.salary + master.other_in],
+              ['Spent from the bank', master.spent],
+              ['Saved and invested', master.saved],
+              ['Card payment and own accounts', master.card],
+              ['All monthly limits together', totalAllocation],
+            ] as const).map(([label, amount]) => (
+              <div key={label} className="flex gap-1"><dt>{label}:</dt><dd className="font-medium">{baht(amount)}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <Modal open={!!form} label={formTitle} onClose={() => setForm(null)}>
         {form && (
           <>
             <h2 className="text-lg font-semibold mb-4">{formTitle}</h2>
             <form onSubmit={submit}>
-              {form.kind === 'wallet' ? (
+              {form.kind === 'contents' ? (
+                <fieldset className="mb-4">
+                  <legend className="mb-2 text-sm text-gray-600">
+                    A category is in one wallet at a time, and its expenses move with it. One you untick has no wallet until another wallet takes it.
+                  </legend>
+                  {[...categories].sort((a, b) => Number(b.wallet_id === form.wallet.id) - Number(a.wallet_id === form.wallet.id)
+                    || a.name.localeCompare(b.name)).map((c) => (
+                    <label key={c.id} className="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-2.5">
+                      <input type="checkbox" name="category" value={c.id} defaultChecked={c.wallet_id === form.wallet.id}
+                             className="h-5 w-5 shrink-0" />
+                      <span className="min-w-0 flex-1 break-words text-sm font-medium">{c.name}</span>
+                      {c.wallet_id !== form.wallet.id && (
+                        <span className="text-right text-xs text-gray-600">{wallets.find((w) => w.id === c.wallet_id)?.name ?? 'No wallet'}</span>
+                      )}
+                    </label>
+                  ))}
+                  {!categories.length && <p className="text-sm text-gray-600">No categories yet. Add one first.</p>}
+                </fieldset>
+              ) : form.kind === 'wallet' ? (
                 <>
                   <div className="form-group">
                     <label className="form-label" htmlFor="wallet-name">Name</label>

@@ -1,4 +1,8 @@
-"""One card round at a glance: spending, the card bill, installments and where the salary went."""
+"""One month at a glance: spending, cash flow, the card bill, installments and where the salary went.
+
+A month is the calendar month for the bank account and for what is typed by hand, together with the card round that
+closes in it (PRODUCT.md, R8). In the answers that month is still called "round".
+"""
 import re
 from collections import defaultdict
 from datetime import date
@@ -7,8 +11,9 @@ from typing import Optional
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
+from config import CARD_CUTOFF_DAY
 from db import get_db, sql
-from rounds import bounds, round_of, shift
+from rounds import bounds, month_days, round_of, shift
 
 router = APIRouter(prefix="/api/overview", tags=["overview"])
 
@@ -28,11 +33,12 @@ def _total(rows) -> float:
     return round(sum(r["amount"] for r in rows), 2)
 
 
-def _load(conn) -> tuple[list, list, list, list]:
-    """All rows, each tagged with its round.
+def load(conn) -> tuple[list, list, list, list]:
+    """All rows, each tagged with its month.
 
     A card line belongs to the statement that billed it, whatever its own date: an installment
-    bought in August is part of December's bill. Everything else goes by date.
+    bought in August is part of December's bill. A salary counts for the month the owner picked; without
+    a choice, one that arrives late in a month counts for the next. Everything else goes by date.
     """
     # date(...) skips rows whose date is not YYYY-MM-DD; the manual form and AI chat do not check it.
     expenses = conn.execute(
@@ -48,7 +54,10 @@ def _load(conn) -> tuple[list, list, list, list]:
         rows = [dict(r) for r in rows]
         for r in rows:
             r["on_card"] = r["doc_type"] == "credit_card"
-            r["round"] = r["period_end"][:7] if r["on_card"] and r["period_end"] else r.get("for_month") or round_of(r["date"])
+            if r["on_card"] and r["period_end"]:
+                r["round"] = r["period_end"][:7]
+            else:
+                r["round"] = r.get("for_month") or (round_of(r["date"]) if r.get("source") == "salary" else r["date"][:7])
         tagged.append(rows)
     statements = [dict(r) for r in conn.execute(
         "SELECT * FROM statements WHERE status='imported' AND period_end IS NOT NULL ORDER BY period_end")]
@@ -56,8 +65,8 @@ def _load(conn) -> tuple[list, list, list, list]:
 
 
 def _sources(statements: list, month: str) -> list[dict]:
-    """How many days of a round each kind of statement covers."""
-    start, end = bounds(month)
+    """How many days of a month each kind of statement covers. A card bill is complete on its cut-off day."""
+    start, end = month_days(month)
     days = _day(start, end)
     out = []
     for doc_type in ("bank", "credit_card") if statements else ():
@@ -69,7 +78,7 @@ def _sources(statements: list, month: str) -> list[dict]:
                 covered |= set(range(max(1, _day(start, s["period_start"] or s["period_end"])),
                                      min(days, _day(start, s["period_end"])) + 1))
         out.append({"doc_type": doc_type, "covered_days": len(covered), "days": days,
-                    "last_day": max(covered, default=0)})
+                    "last_day": min(max(covered, default=0), CARD_CUTOFF_DAY if doc_type == "credit_card" else days)})
     return out
 
 
@@ -94,7 +103,7 @@ def _bills(statements: list, expenses: list, transfers: list, upto: str) -> list
             # No next statement yet: a card payment leaving the bank account is the only evidence.
             paid = sum(t["amount"] for t in transfers
                        if t["purpose"] == "card_payment" and t["direction"] == "debit" and not t["on_card"]
-                       and t["date"] > s["period_end"] and t["round"] == shift(month, 1)) or None
+                       and t["date"] > s["period_end"] and round_of(t["date"]) == shift(month, 1)) or None
         if due <= 0:
             status = "paid_full"
         elif paid is None:
@@ -176,30 +185,49 @@ def _salary(expenses: list, income: list, transfers: list, month: str) -> dict:
                          | {"for_month": i["round"]} for i in received]}
 
 
+def cash_flow(expenses: list, income: list, transfers: list) -> list[dict]:
+    """What entered and left the bank account in each month. Card purchases are left out: the card payment pays them."""
+    months = defaultdict(lambda: dict.fromkeys(("salary", "other_in", "spent", "card", "saved"), 0.0))
+    for i in income:
+        if not i["on_card"]:
+            months[i["round"]]["salary" if i["source"] == "salary" else "other_in"] += i["amount"]
+    for t in transfers:
+        if not t["on_card"]:
+            out = "saved" if t["purpose"] in ("savings", "investment") else "card"
+            months[t["round"]][out if t["direction"] == "debit" else "other_in"] += t["amount"]
+    for e in expenses:
+        if not e["on_card"]:
+            months[e["round"]]["saved" if e["spend_type"] == "Investment" else "spent"] += e["amount"]
+    return [{"month": m, **{k: round(v, 2) for k, v in f.items()},
+             "left": round(f["salary"] + f["other_in"] - f["spent"] - f["card"] - f["saved"], 2)}
+            for m, f in sorted(months.items())]
+
+
 @router.get("")
 def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
                  today: Optional[date] = None):
     with get_db() as conn:
-        expenses, income, transfers, statements = _load(conn)
+        expenses, income, transfers, statements = load(conn)
         labels = {r["key"]: r["label"] for r in conn.execute("SELECT * FROM installment_labels")}
-    now = round_of((today or date.today()).isoformat())
+    now = (today or date.today()).isoformat()[:7]
     billed = {s["period_end"][:7] for s in statements if s["doc_type"] == "credit_card"}
     known = sorted(billed | {r["round"] for rows in (expenses, income, transfers) for r in rows})
-    # The newest closed card round is the owner's "this month"; the open one still lacks its card lines.
+    # Open on the newest month with a card bill; the one after it still lacks its card lines.
     month = month or (max(billed) if billed else known[-1] if known else now)
     previous = shift(month, -1)
-    start, end = bounds(month)
+    start, end = month_days(month)
     days = _day(start, end)
+    card_start, card_end = bounds(month)
 
     sources, previous_sources = _sources(statements, month), _sources(statements, previous)
     mine = [e for e in expenses if e["round"] == month]
     before = [e for e in expenses if e["round"] == previous]
     dated = [_day(start, r["date"]) for rows in (expenses, income, transfers) for r in rows
-             if round_of(r["date"]) == month and not r["on_card"]]
+             if r["date"][:7] == month and not r["on_card"]]
     through = min(days, max([0, *dated, *(s["last_day"] for s in sources)]))
 
-    # Like for like: an unfinished round is compared with the same days of the previous one.
-    previous_start, previous_end = bounds(previous)
+    # Like for like: an unfinished month is compared with the same days of the previous one.
+    previous_start, previous_end = month_days(previous)
     previous_days = _day(previous_start, previous_end)
 
     def day_of(e: dict, first: str, length: int) -> int:
@@ -227,21 +255,24 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
     now_by, then_by, shops = defaultdict(float), defaultdict(float), defaultdict(lambda: defaultdict(float))
     for e in mine:
         now_by[e["spend_type"]] += e["amount"]
-        shops[e["spend_type"]][e["description"]] += e["amount"]
+        shops[e["spend_type"]][e["description"], e["on_card"]] += e["amount"]
     for e in comparable:
         then_by[e["spend_type"]] += e["amount"]
     by_type = [{"type": t, "amount": round(now_by[t], 2), "previous": round(then_by[t], 2),
-                "top": [{"description": d, "amount": round(a, 2)}
-                        for d, a in sorted(shops[t].items(), key=lambda x: -x[1])[:5]]}
+                "top": [{"description": d, "on_card": card, "amount": round(a, 2)}
+                        for (d, card), a in sorted(shops[t].items(), key=lambda x: -x[1])[:5]]}
                for t in {*now_by, *then_by}]
 
     return {
-        "round": month, "start": start, "end": end, "days": days, "through_day": through,
+        "round": month, "start": start, "end": end, "card_start": card_start, "card_end": card_end,
+        "days": days, "through_day": through,
         "is_open": month >= now, "rounds": known,
-        "spent": _total(mine), "previous_spent": _total(before), "previous_same_day": _total(comparable),
+        "spent": _total(mine), "spent_on_card": _total(e for e in mine if e["on_card"]),
+        "previous_spent": _total(before), "previous_same_day": _total(comparable),
         "pace": pace, "by_type": sorted(by_type, key=lambda t: -t["amount"]),
         "sources": sources, "previous_sources": previous_sources,
         "previous_missing": [s["doc_type"] for s in previous_sources if not s["covered_days"]],
+        "cash_flow": [f for f in cash_flow(expenses, income, transfers) if f["month"] <= month][-HISTORY:],
         "bills": _bills(statements, expenses, transfers, month),
         "installments": _installments(expenses, statements, labels, month),
         "salary": _salary(expenses, income, transfers, month),
