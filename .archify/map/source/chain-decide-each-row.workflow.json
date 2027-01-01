@@ -1,0 +1,307 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Chain: decide what a row is",
+  "locale": "en",
+  "output": "chain-decide-each-row.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "lanes": [
+  {
+   "id": "code",
+   "label": "Code"
+  },
+  {
+   "id": "ai",
+   "label": "AI"
+  },
+  {
+   "id": "result",
+   "label": "Result"
+  }
+ ],
+ "mainPath": [
+  "rows",
+  "remembered",
+  "rules",
+  "classify",
+  "default",
+  "review"
+ ],
+ "nodes": [
+  {
+   "id": "rows",
+   "lane": "code",
+   "col": 0,
+   "type": "backend",
+   "icon": "doc",
+   "label": "extract_rows()",
+   "sublabel": "Request: open rows",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 151,
+     "end_line": 152
+    }
+   ]
+  },
+  {
+   "id": "remembered",
+   "lane": "code",
+   "col": 1,
+   "type": "backend",
+   "icon": "brain",
+   "label": "apply_remembered()",
+   "sublabel": "Handler 1: past choice",
+   "sources": [
+    {
+     "path": "backend/payees.py",
+     "line": 20,
+     "end_line": 27
+    }
+   ],
+   "detail": "`apply_remembered` finds the payee in payee_rules. A choice you change yourself is saved there."
+  },
+  {
+   "id": "rules",
+   "lane": "code",
+   "col": 2,
+   "type": "backend",
+   "icon": "filter",
+   "label": "apply_rules()",
+   "sublabel": "Handler 2: keywords",
+   "sources": [
+    {
+     "path": "backend/statement_parser.py",
+     "line": 393,
+     "end_line": 408
+    }
+   ],
+   "detail": "`apply_rules` only gets money going out that has no kind yet."
+  },
+  {
+   "id": "classify",
+   "lane": "ai",
+   "col": 3,
+   "type": "external",
+   "icon": "ai",
+   "label": "classify_bank()",
+   "sublabel": "Handler 3: if sure",
+   "sources": [
+    {
+     "path": "backend/statement_ai.py",
+     "line": 126,
+     "end_line": 160
+    }
+   ],
+   "detail": "`classify_bank` drops an answer that contradicts the bank's own in or out column."
+  },
+  {
+   "id": "default",
+   "lane": "code",
+   "col": 4,
+   "type": "backend",
+   "icon": "flag",
+   "label": "kind by direction",
+   "sublabel": "Last: always answers",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 175,
+     "end_line": 178
+    }
+   ],
+   "detail": "Out becomes an expense, in becomes income with `guess_income_source`."
+  },
+  {
+   "id": "decided",
+   "lane": "result",
+   "col": 2,
+   "type": "database",
+   "icon": "bookmark",
+   "label": "matched_by",
+   "sublabel": "Mark: others skip it",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 162,
+     "end_line": 162
+    }
+   ],
+   "detail": "`matched_by` is remembered, rule or ai."
+  },
+  {
+   "id": "review",
+   "lane": "result",
+   "col": 5,
+   "type": "frontend",
+   "icon": "eye",
+   "label": "Check page",
+   "sublabel": "The owner decides",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "rows",
+   "to": "remembered",
+   "label": "all rows",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 159,
+     "end_line": 159
+    }
+   ]
+  },
+  {
+   "id": "e2",
+   "from": "remembered",
+   "to": "rules",
+   "label": "still open",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 160,
+     "end_line": 160
+    }
+   ]
+  },
+  {
+   "id": "e3",
+   "from": "rules",
+   "to": "classify",
+   "label": "still open",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 165,
+     "end_line": 165
+    }
+   ]
+  },
+  {
+   "id": "e4",
+   "from": "classify",
+   "to": "default",
+   "label": "not sure",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 175,
+     "end_line": 176
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "from": "default",
+   "to": "review",
+   "label": "every row has a kind",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  },
+  {
+   "id": "e6",
+   "from": "remembered",
+   "to": "decided",
+   "label": "known payee",
+   "citations": [
+    {
+     "path": "backend/payees.py",
+     "line": 27,
+     "end_line": 27
+    }
+   ]
+  },
+  {
+   "id": "e7",
+   "from": "rules",
+   "to": "decided",
+   "label": "keyword hit",
+   "citations": [
+    {
+     "path": "backend/statement_parser.py",
+     "line": 406,
+     "end_line": 406
+    }
+   ]
+  },
+  {
+   "id": "e8",
+   "from": "classify",
+   "to": "decided",
+   "label": "sure",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 170,
+     "end_line": 170
+    }
+   ]
+  },
+  {
+   "id": "e9",
+   "from": "decided",
+   "to": "review",
+   "label": "shown with its origin",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "Your own past choice must beat a keyword, and a keyword must beat a guess by the AI.",
+    "It runs twice: for a new PDF here, and for saved expenses in suggest_categories() in expenses.py."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "A new handler goes in _read_bank() in statements.py and in suggest_categories() in expenses.py, in the same place.",
+    "It must set matched_by, or the next handler decides the row again."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "The order is the priority. Moving a call changes results without any error.",
+    "Card statements skip this chain: _read_card() lets the AI read every line, then applies your past choices."
+   ]
+  }
+ ]
+}

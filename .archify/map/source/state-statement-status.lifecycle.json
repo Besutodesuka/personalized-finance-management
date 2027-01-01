@@ -1,0 +1,204 @@
+{
+ "schema_version": 3,
+ "diagram_type": "lifecycle",
+ "meta": {
+  "title": "State: a statement's life",
+  "locale": "en",
+  "output": "state-statement-status.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "mainPath": [
+  "processing",
+  "review",
+  "imported"
+ ],
+ "states": [
+  {
+   "id": "processing",
+   "type": "active",
+   "label": "processing",
+   "sublabel": "The AI is reading",
+   "step": "01",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 266,
+     "end_line": 266
+    }
+   ]
+  },
+  {
+   "id": "review",
+   "type": "waiting",
+   "label": "review",
+   "sublabel": "Waits for the owner",
+   "step": "02",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  },
+  {
+   "id": "imported",
+   "type": "success",
+   "label": "imported",
+   "sublabel": "Counted in the books",
+   "step": "03",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 317,
+     "end_line": 317
+    }
+   ]
+  },
+  {
+   "id": "failed",
+   "type": "failure",
+   "label": "failed",
+   "sublabel": "Shows the reason",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 222,
+     "end_line": 222
+    }
+   ]
+  },
+  {
+   "id": "deleted",
+   "type": "neutral",
+   "label": "(deleted)",
+   "sublabel": "Row removed",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 389,
+     "end_line": 389
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "id": "t1",
+   "from": "processing",
+   "to": "review",
+   "label": "rows read",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "from": "review",
+   "to": "imported",
+   "label": "import, only once",
+   "detail": "`status='review'` in the WHERE clause makes a double click import once.",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 317,
+     "end_line": 317
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "from": "processing",
+   "to": "failed",
+   "label": "error or restart",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 222,
+     "end_line": 222
+    },
+    {
+     "path": "backend/db.py",
+     "line": 321,
+     "end_line": 323
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "from": "failed",
+   "to": "deleted",
+   "label": "delete, or same PDF again",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 263,
+     "end_line": 263
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "from": "review",
+   "to": "deleted",
+   "label": "delete",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 380,
+     "end_line": 391
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "from": "imported",
+   "to": "deleted",
+   "label": "delete, with its rows",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 380,
+     "end_line": 391
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "Rows read by an AI must never reach the books before the owner has checked them.",
+    "Two clicks or two tabs must not count the same statement twice."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Add the word to the comment in db.py, guard each move with WHERE status=..., and handle it in statements/page.tsx.",
+    "Check the duplicate search in _process(): it only looks at 'review' and 'imported'."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "There are no state classes. The guards are in SQL and if statements, so search for status before you change it.",
+    "A statement in 'processing' cannot be deleted: the answer is 409."
+   ]
+  }
+ ]
+}

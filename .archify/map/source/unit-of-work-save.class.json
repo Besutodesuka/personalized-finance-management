@@ -1,0 +1,173 @@
+{
+ "schema_version": 1,
+ "diagram_type": "class",
+ "meta": {
+  "title": "Unit of Work: all or nothing",
+  "locale": "en",
+  "output": "unit-of-work-save.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "types": [
+  {
+   "id": "importer",
+   "label": "Client: import_statement()",
+   "kind": "class",
+   "sublabel": "Many rows, one block",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 313,
+     "end_line": 373
+    }
+   ]
+  },
+  {
+   "id": "tool",
+   "label": "Client: record()",
+   "kind": "class",
+   "sublabel": "One block per AI command",
+   "sources": [
+    {
+     "path": "backend/changes.py",
+     "line": 41,
+     "end_line": 65
+    }
+   ]
+  },
+  {
+   "id": "uow",
+   "label": "Unit of Work: get_db()",
+   "kind": "class",
+   "sublabel": "Commit or roll back",
+   "methods": [
+    {
+     "name": "__enter__",
+     "parameters": "",
+     "returns": "conn",
+     "visibility": "public"
+    },
+    {
+     "name": "__exit__",
+     "parameters": "error?",
+     "returns": "commit or rollback",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/db.py",
+     "line": 22,
+     "end_line": 37
+    }
+   ],
+   "detail": "`get_db` is a generator used with 'with'; an exception inside the block rolls back."
+  },
+  {
+   "id": "helpers",
+   "label": "Helpers: insert(), update()",
+   "kind": "class",
+   "sublabel": "SQL from a dict",
+   "methods": [
+    {
+     "name": "insert",
+     "parameters": "conn, table, data",
+     "returns": "dict",
+     "visibility": "public"
+    },
+    {
+     "name": "update",
+     "parameters": "conn, table, id, data",
+     "returns": "Row or None",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/db.py",
+     "line": 76,
+     "end_line": 82
+    },
+    {
+     "path": "backend/db.py",
+     "line": 85,
+     "end_line": 90
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "u1",
+   "from": "importer",
+   "to": "uow",
+   "kind": "dependency",
+   "label": "opens one block",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 313,
+     "end_line": 315
+    }
+   ]
+  },
+  {
+   "id": "u2",
+   "from": "tool",
+   "to": "uow",
+   "kind": "dependency",
+   "label": "opens one block",
+   "citations": [
+    {
+     "path": "backend/changes.py",
+     "line": 41,
+     "end_line": 43
+    }
+   ]
+  },
+  {
+   "id": "u3",
+   "from": "importer",
+   "to": "helpers",
+   "kind": "dependency",
+   "label": "writes with its conn",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 357,
+     "end_line": 357
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "One bad row must stop the whole import, or the books would hold half a statement."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Put every write that belongs together inside one 'with get_db() as conn'.",
+    "Pass conn to helpers. Never open a second block inside the first."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "Catching an exception inside the block commits what came before it.",
+    "Raising HTTPException inside the block also rolls back. The import relies on that."
+   ]
+  }
+ ]
+}

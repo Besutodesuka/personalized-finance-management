@@ -1,0 +1,217 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Command: let an AI act, with undo",
+  "locale": "en",
+  "output": "command-chat-tools.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "participants": [
+  {
+   "id": "invoker",
+   "type": "backend",
+   "label": "_run_turn()",
+   "sublabel": "Invoker: at most 6 rounds",
+   "sources": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 252,
+     "end_line": 340
+    }
+   ]
+  },
+  {
+   "id": "model",
+   "type": "external",
+   "label": "Local model",
+   "sublabel": "Client: writes the command",
+   "sources": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 286,
+     "end_line": 286
+    }
+   ]
+  },
+  {
+   "id": "receiver",
+   "type": "backend",
+   "label": "tools.py",
+   "sublabel": "One function per command",
+   "sources": [
+    {
+     "path": "backend/tools.py",
+     "line": 55,
+     "end_line": 66
+    }
+   ]
+  },
+  {
+   "id": "log",
+   "type": "database",
+   "label": "record()",
+   "sublabel": "Rows before and after",
+   "sources": [
+    {
+     "path": "backend/changes.py",
+     "line": 41,
+     "end_line": 65
+    }
+   ]
+  }
+ ],
+ "messages": [
+  {
+   "id": "c1",
+   "from": "invoker",
+   "to": "model",
+   "y": 185,
+   "label": "messages, page and tool list",
+   "detail": "The list comes from the decorated functions, the same ones an MCP client gets.",
+   "citations": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 279,
+     "end_line": 279
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "from": "model",
+   "to": "invoker",
+   "y": 215,
+   "label": "command: name, arguments",
+   "variant": "return",
+   "detail": "It arrives in pieces; `calls` joins them.",
+   "citations": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 301,
+     "end_line": 304
+    }
+   ]
+  },
+  {
+   "id": "c3",
+   "from": "invoker",
+   "to": "receiver",
+   "y": 245,
+   "label": "tools.call(name, args)",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 325,
+     "end_line": 325
+    }
+   ]
+  },
+  {
+   "id": "c4",
+   "from": "receiver",
+   "to": "log",
+   "y": 275,
+   "label": "run in one transaction",
+   "citations": [
+    {
+     "path": "backend/tools.py",
+     "line": 50,
+     "end_line": 51
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "from": "log",
+   "to": "receiver",
+   "y": 305,
+   "label": "change id, or waits for a yes",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/changes.py",
+     "line": 53,
+     "end_line": 53
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "from": "receiver",
+   "to": "invoker",
+   "y": 335,
+   "label": "ok or error, as data",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/tools.py",
+     "line": 42,
+     "end_line": 43
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "from": "invoker",
+   "to": "model",
+   "y": 365,
+   "label": "result as a tool message",
+   "citations": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 329,
+     "end_line": 330
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "from": "model",
+   "to": "invoker",
+   "y": 395,
+   "label": "answer, no more commands",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/routers/chat.py",
+     "line": 320,
+     "end_line": 322
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "A language model can only write text. Name and arguments as data let code decide what really runs.",
+    "The chat and Claude Code (over /mcp) use the same list."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Add a function to tools.py with @reads or @writes. Its name, text and types are what the model sees.",
+    "Raise HTTPException for a problem the model can repair. Undo needs no extra code."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "A new table that a tool may change must be added to TRACKED in changes.py, or Undo misses it.",
+    "The question above 10 rows exists only in the chat. An MCP client asks for permission itself."
+   ]
+  }
+ ]
+}
