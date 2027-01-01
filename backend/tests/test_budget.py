@@ -1,4 +1,6 @@
 """R21 starting categories, R22 one page for wallets and categories, R23 optional tag, R24 a limit only informs."""
+from datetime import date
+
 import pytest
 
 import statement_parser
@@ -230,3 +232,16 @@ def test_an_existing_database_gains_the_limit_and_keeps_its_categories(tmp_path,
     with db.get_db() as conn:
         assert [dict(r) for r in conn.execute("SELECT * FROM categories")] == [
             {"id": "c", "name": "Groceries", "wallet_id": "w", "type": "daily", "spend_type": "Food", "budget": None}]
+
+
+# --- R33 ---
+
+def test_r33_the_daily_average_of_a_past_month_counts_all_its_days(client, cats):
+    spend(client, cats["Cafe"], 280, date="2026-02-03")
+    assert client.get("/api/dashboard?month=2026-02").json()["daily_average"] == 10
+
+
+def test_r33_the_daily_average_of_this_month_counts_the_days_so_far(client, cats):
+    today = date.today()
+    spend(client, cats["Cafe"], 10 * today.day, date=today.isoformat())
+    assert client.get("/api/dashboard").json()["daily_average"] == 10

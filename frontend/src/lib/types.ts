@@ -122,6 +122,7 @@ export interface InsuranceClaim {
 }
 
 export interface MasterWallet {
+  opening: number
   salary: number
   other_in: number
   spent: number

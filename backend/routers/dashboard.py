@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import APIRouter
 
 from db import get_db, row_to_dict
+from rounds import month_days
 from routers.expenses import get_expenses
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -11,8 +12,9 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 @router.get("")
 def get_dashboard(month: Optional[str] = None):
-    if not month:
-        month = datetime.now().strftime("%Y-%m")
+    now = datetime.now()
+    this_month = now.strftime("%Y-%m")
+    month = month or this_month
 
     expenses = get_expenses(month)
     with get_db() as conn:
@@ -24,8 +26,8 @@ def get_dashboard(month: Optional[str] = None):
     sub_total = sum(s["amount"] / (12 if s["billing_cycle"] == "yearly" else 1) for s in active_subs)
     total_spent = sum(e["amount"] for e in expenses)
     total_budget = sum(w["budget"] for w in wallets)
-    days_passed = max(datetime.now().day, 1)
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    days_passed = now.day if month == this_month else int(month_days(month)[1][8:])
+    today_str = now.strftime("%Y-%m-%d")
     today_expenses = [e for e in expenses if e["date"] == today_str]
 
     wallet_breakdown = []

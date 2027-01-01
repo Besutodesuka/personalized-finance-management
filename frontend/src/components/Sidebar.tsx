@@ -7,10 +7,9 @@ const NAV = [
   { href: '/', icon: '📊', label: 'Overview' },
   { href: '/statements', icon: '📄', label: 'Statements' },
   { href: '/expenses', icon: '📋', label: 'Expenses' },
-  { href: '/budget', icon: '🎯', label: 'Budget' },
+  { href: '/wallet', icon: '👛', label: 'Wallet' },
   { href: '/subscriptions', icon: '🔁', label: 'Subscriptions' },
   { href: '/insurance', icon: '🛡️', label: 'Insurance' },
-  { href: '/categories', icon: '🏷️', label: 'Categories' },
 ]
 
 export default function Sidebar() {

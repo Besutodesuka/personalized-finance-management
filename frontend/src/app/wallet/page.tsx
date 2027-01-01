@@ -4,8 +4,10 @@ import { api } from '@/lib/api'
 import { Category, Dashboard, MasterWallet, Wallet } from '@/lib/types'
 import { baht, fmt, monthName, pct, today } from '@/lib/utils'
 import { useScreen } from '@/lib/screen'
+import ExpenseForm from '@/components/ExpenseForm'
 import LimitNotice from '@/components/LimitNotice'
 import Modal from '@/components/Modal'
+import { MonthDetails, MonthSummary } from '@/components/wallet/MonthPanels'
 
 const TAG_COLORS = {
   daily: 'bg-emerald-50 text-emerald-800',
@@ -18,7 +20,7 @@ type Form =
   | { kind: 'category'; cat?: Category }
   | { kind: 'contents'; wallet: Wallet }
 
-export default function CategoriesPage() {
+export default function WalletPage() {
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
@@ -28,6 +30,7 @@ export default function CategoriesPage() {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
   const [editLimit, setEditLimit] = useState<string | null>(null)
 
   const load = useCallback(async (m: string) => {
@@ -52,17 +55,24 @@ export default function CategoriesPage() {
   const walletSpent = (id: string) => dashboard?.wallet_breakdown.find((x) => x.wallet.id === id)?.spent ?? 0
   const categorySpent = (id: string) => dashboard?.category_breakdown.find((x) => x.category_id === id)?.spent ?? 0
   const orphans = categories.filter((c) => !wallets.some((w) => w.id === c.wallet_id))
-  const totalAllocation = wallets.reduce((a, w) => a + w.budget, 0)
 
   useScreen({
-    page: 'categories',
-    title: `Wallets & Categories, ${monthName(month, 'long')}`,
+    page: 'wallet',
+    title: `Wallet, ${monthName(month, 'long')}`,
     filters: { month },
     rows: [
       ...wallets.map((w) => ({ id: w.id, kind: 'wallet', name: w.name, spent: walletSpent(w.id), limit: w.budget || null })),
       ...categories.map((c) => ({ id: c.id, kind: 'category', name: c.name, spent: categorySpent(c.id), limit: c.budget })),
     ],
-    totals: { master_balance: master?.balance ?? 0, total_limits: totalAllocation },
+    totals: dashboard && master ? {
+      master_balance: master.balance,
+      total_budget: dashboard.total_budget,
+      total_spent: dashboard.total_spent,
+      total_remaining: dashboard.total_remaining,
+      daily_average: dashboard.daily_average,
+      subscriptions: dashboard.subscription_total,
+      unexpected_count: dashboard.unexpected_count,
+    } : {},
   }, () => load(month))
 
   const formTitle = !form ? '' : form.kind === 'contents' ? `Categories in ${form.wallet.name}`
@@ -166,7 +176,7 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Wallets & Categories</h1>
+        <h1 className="text-2xl font-bold">Wallet</h1>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="month" className="sr-only">Month</label>
           <input id="month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="form-input !w-auto" />
@@ -178,6 +188,35 @@ export default function CategoriesPage() {
       <LimitNotice items={dashboard?.over_limit} />
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
       {dashboard && !wallets.length && <p className="text-sm text-gray-600">No wallets yet</p>}
+
+      {dashboard && <MonthSummary d={dashboard} onAdd={() => setAdding(true)} />}
+
+      {master && (
+        <section aria-label="Master Wallet" className="card border-2 border-indigo-200 bg-indigo-50/50 !p-4 sm:!p-6">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="max-w-prose">
+              <h2 className="text-lg font-bold text-indigo-800">🏦 Master Wallet</h2>
+              <p className="text-sm text-indigo-700">
+                What your account held before your first bank statement, plus money in, minus money out.
+                To change it, upload a bank statement, or add, edit or delete an item.
+                Card purchases are not in it: the payment of the card bill is.
+              </p>
+            </div>
+            <div className="text-3xl font-bold text-indigo-700">{baht(master.balance)}</div>
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
+            {([
+              ['At the start', master.opening],
+              ['Money in', master.salary + master.other_in],
+              ['Spent from the bank', master.spent],
+              ['Saved and invested', master.saved],
+              ['Card payment and own accounts', master.card],
+            ] as const).map(([label, amount]) => (
+              <div key={label} className="flex gap-1"><dt>{label}:</dt><dd className="font-medium">{baht(amount)}</dd></div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {wallets.map((w) => {
@@ -228,7 +267,9 @@ export default function CategoriesPage() {
               {w.budget > 0 && (
                 <>
                   {bar(spent, w.budget, w.color)}
-                  <div className="text-right text-sm">{left(spent, w.budget)}</div>
+                  <div className="flex justify-between text-sm">
+                    {left(spent, w.budget)}<span className="text-gray-600">{pct(spent, w.budget)}%</span>
+                  </div>
                 </>
               )}
 
@@ -249,30 +290,11 @@ export default function CategoriesPage() {
         )}
       </div>
 
-      {master && (
-        <section aria-label="Master Wallet" className="card border-2 border-indigo-200 bg-indigo-50/50 !p-4 sm:!p-6">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <div className="max-w-prose">
-              <h2 className="text-lg font-bold text-indigo-800">🏦 Master Wallet</h2>
-              <p className="text-sm text-indigo-700">
-                Money in minus money out of every item in the app. To change it, add, edit or delete an item.
-                What was in your account before the first item is not in it.
-              </p>
-            </div>
-            <div className="text-3xl font-bold text-indigo-700">{baht(master.balance)}</div>
-          </div>
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
-            {([
-              ['Money in', master.salary + master.other_in],
-              ['Spent from the bank', master.spent],
-              ['Saved and invested', master.saved],
-              ['Card payment and own accounts', master.card],
-              ['All monthly limits together', totalAllocation],
-            ] as const).map(([label, amount]) => (
-              <div key={label} className="flex gap-1"><dt>{label}:</dt><dd className="font-medium">{baht(amount)}</dd></div>
-            ))}
-          </dl>
-        </section>
+      {dashboard && <MonthDetails d={dashboard} wallets={wallets} categories={categories} />}
+
+      {adding && (
+        <ExpenseForm wallets={wallets} categories={categories} onClose={() => setAdding(false)}
+                     onSaved={() => { setAdding(false); load(month) }} />
       )}
 
       <Modal open={!!form} label={formTitle} onClose={() => setForm(null)}>
