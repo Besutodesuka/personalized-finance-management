@@ -197,14 +197,16 @@ export default function WalletPage() {
             <div className="max-w-prose">
               <h2 className="text-lg font-bold text-indigo-800">🏦 Master Wallet</h2>
               <p className="text-sm text-indigo-700">
-                Money in minus money out of every item in the app. To change it, add, edit or delete an item.
-                What was in your account before the first item is not in it.
+                What your account held before your first bank statement, plus money in, minus money out.
+                To change it, upload a bank statement, or add, edit or delete an item.
+                Card purchases are not in it: the payment of the card bill is.
               </p>
             </div>
             <div className="text-3xl font-bold text-indigo-700">{baht(master.balance)}</div>
           </div>
           <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-700">
             {([
+              ['At the start', master.opening],
               ['Money in', master.salary + master.other_in],
               ['Spent from the bank', master.spent],
               ['Saved and invested', master.saved],

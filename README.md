@@ -24,7 +24,7 @@ Currency: **THB (฿)**.
 | **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
 | **Wallet** | Today's spend, the totals, daily average and charts of a month, and each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it. Passing a limit shows a notice and blocks nothing |
-| **Master Wallet** | Money in minus money out of every item in the app. It changes only when you add, edit or delete an item. Card purchases are left out, because the card payment pays them |
+| **Master Wallet** | What your account held before the first bank statement, plus money in, minus money out of every item in the app. It changes only when you upload a statement, or add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
@@ -256,7 +256,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
 | `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |
-| `GET` | `/master-wallet` | Money in minus money out of all items |
+| `GET` | `/master-wallet` | The amount before the first bank statement, plus money in, minus money out of all items |
 | `GET` | `/overview?round=YYYY-MM` | One month: bank and cash by the calendar, the credit card by the round that closes in it. `PUT /overview/installments` names a product |
 | `GET/POST` | `/statements` · `GET/DELETE /statements/{id}` | Upload (multipart), list, read, delete |
 | `POST` | `/statements/{id}/import` | Add the reviewed rows |

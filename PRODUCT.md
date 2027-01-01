@@ -84,6 +84,7 @@ Outcome and constraints only, no design.
 | R21 | At least 16 starting categories that fit an office worker and software engineer, with family, gifts, social and health. | `[CONFIRMED]` the 26 names in the plan; the owner can add and delete them | Owner by voice, 2026-12-31 |
 | R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. Only the refill, add and subtract of the master wallet went away later (R31). | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R33 | The budget page and the page of wallets and categories are one page, called Wallet. Everything both can do stays. | `[CONFIRMED]` the merge and the name; `[DRAFT]` the order on the page | Owner, 2027-01-01 |
+| R34 | The master wallet starts from what the account held before its first bank statement, so that it matches the bank. | `[CONFIRMED]` that the total without it is wrong; `[DRAFT]` the rule | Owner, 2027-01-01: "Total master wallet calculation is wrong" |
 | R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R25 | Upload payment slips from the mobile banking app as pictures, one or several at once, chosen from the photos on the iPhone. Each slip is an expense of its own; no statement is needed. | `[CONFIRMED]` choosing photos on the iPhone; `[DRAFT]` the details below | Owner, 2026-12-31 and 2027-01-01 |
@@ -109,7 +110,9 @@ Built on 2027-01-01: choosing photos, reading them, checking each one before it 
 
 What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the bank account. In: the salary in the month it counts for (R27), and everything else that came in. Out: spending from the bank account, card payments and moves to own accounts, and savings and investment. Card purchases are left out, because the card payment already pays them.
 
-What the master wallet counts (R31, `[DRAFT]`): the same money as the cash flow (R29), over all months together. So it is money in minus money out of the bank account, starting from 0 at the first item. What was in the account before that is not in it.
+What the master wallet counts (R31, `[DRAFT]`): the same money as the cash flow (R29), over all months together. So it is money in minus money out of the bank account, on top of the starting amount (R34).
+
+Where the master wallet starts (R34, `[DRAFT]`): at the balance printed on the first row of the oldest imported bank statement, before that row. Without a bank statement it starts at 0. An item added by hand with a date before that statement does not count, because the bank had already taken it out of the starting amount. It knows one bank account: bank statements do not store their account number.
 
 How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a time. Ticking it in a wallet takes it out of the one it was in. Unticking it leaves it without a wallet, under "No wallet", until another wallet takes it. Its expenses, also those of earlier months, move with it.
 
@@ -165,6 +168,10 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | R31 | An expense of 300 baht is added, then changed to 100, then deleted | The balance goes down by 300, then is down by 100, then is back where it was |
 | R31 | A card purchase, and the payment of the card bill | Only the payment lowers the balance |
 | R31 | The wallets page | No field and no button that changes the balance by hand |
+| R34 | Two bank statements in a row are imported | The balance is the last balance that the bank printed |
+| R34 | An older bank statement is uploaded later | The start moves to that statement, and the balance stays the one the bank printed last |
+| R34 | An expense dated before the first statement is added by hand | The balance does not change |
+| R34 | A card statement is imported | The balance does not change |
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |
 
@@ -316,3 +323,4 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | 2027-01-01 | Added R31: the balance of the master wallet follows from the items only. Refill, add and subtract are gone. |
 | 2027-01-01 | Added R32: the categories of a wallet are chosen from the wallet. Until now each category had to be opened and moved alone. |
 | 2027-01-01 | Added R33: the budget page and the page of wallets and categories became one page, called Wallet. The daily average of a past month was divided by today's date, and now by the days of that month. |
+| 2027-01-01 | Added R34: the master wallet starts from what the account held before its first bank statement. It started at 0 before, so the total was too low by that amount. |
