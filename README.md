@@ -134,7 +134,7 @@ The Mac can read the SMS of Bangkok Bank from Messages and add each card purchas
 
 1. Open **Statements** and press **Connect iMessage**. It needs the Xcode command line tools (`xcode-select --install`).
 2. System Settings opens on the Mac. Turn on **Expense Card Messages** under Full Disk Access. The page notices it by itself.
-3. No SMS found? On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. On the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
+3. No SMS found? For the old ones, turn on Messages in iCloud on both, with the same Apple Account. On the iPhone: Settings > your name > iCloud > Messages > Use on this iPhone. On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. For the new ones, on the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
 
 The reader is a small program of its own. It asks Messages for one sender and passes on only the messages that say a card was used, to the app on this Mac. The app starts it every 5 minutes, and nothing runs while the app is off. Messages from before your first statement are left out. **Disconnect** stops it; the expenses stay.
 

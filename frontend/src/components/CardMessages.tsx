@@ -69,10 +69,11 @@ export default function CardMessages() {
           <>
             <p className="font-medium">There is no SMS from BANGKOKBANK on this Mac yet. To get them here:</p>
             <ol className="list-decimal space-y-1 pl-5">
-              <li>On the Mac: Messages, Settings, iMessage, turn on Messages in iCloud.</li>
-              <li>On the iPhone: Settings, Apps, Messages, Text Message Forwarding, turn on this Mac.</li>
+              <li>On the iPhone: Settings, your name, iCloud, Messages, turn on Use on this iPhone. This brings the old messages.</li>
+              <li>On the Mac: Messages, Settings, iMessage, turn on Messages in iCloud, with the same Apple Account.</li>
+              <li>On the iPhone: Settings, Apps, Messages, Text Message Forwarding, turn on this Mac. This brings the new ones.</li>
             </ol>
-            <p className="text-gray-600">The app looks again every 5 minutes.</p>
+            <p className="text-gray-600">Old messages can take a while to arrive. The app looks again every 5 minutes.</p>
           </>
         )}
         {state === 'failed' && <p>The last try did not work. The app tries again every 5 minutes.</p>}
