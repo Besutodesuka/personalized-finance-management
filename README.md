@@ -23,11 +23,10 @@ Currency: **THB (฿)**.
 |------|--------------|
 | **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
-| **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it |
+| **Wallet** | Today's spend, the totals, daily average and charts of a month, and each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it. Passing a limit shows a notice and blocks nothing |
 | **Master Wallet** | Money in minus money out of every item in the app. It changes only when you add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
-| **Budget** | Limit vs spent, daily average, per-wallet breakdown, today's spend, recent activity, daily chart. Passing a limit shows a notice and blocks nothing |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
 | **Export** | One-click CSV (expenses) and JSON (full data) |
 
@@ -93,8 +92,8 @@ expense/
 │   └── tests/                # pytest suite
 └── frontend/
     └── src/
-        ├── app/              # pages: overview, statements, expenses, budget,
-        │                     #   subscriptions, insurance, categories
+        ├── app/              # pages: overview, statements, expenses, wallet,
+        │                     #   subscriptions, insurance
         ├── components/       # ChatPanel, ExpenseForm, StatementReview, ...
         └── lib/              # api client, types, utils, screen (what the page tells the chat)
 ```
@@ -283,7 +282,7 @@ categories, and what the open page shows: its title, filters and at most 60 rows
 | Statements | `list_statements` | |
 | Expenses | `find_expenses` | `add_expense`, `edit_expense`, `set_category`, `set_payee_category`, `mark_as_transfer`, `mark_as_expense` |
 | Income and transfers | `list_income_and_transfers` | `add_income`, `edit_income` |
-| Budget, Categories | `budget_status` | `set_limit`, `set_total_budget`, `add_category`, `rename_category` |
+| Wallet | `budget_status` | `set_limit`, `set_total_budget`, `add_category`, `rename_category` |
 | Subscriptions | `list_subscriptions` | `add_subscription`, `edit_subscription`, `tag_subscription_charge` |
 | Insurance | `list_insurance` | `add_insurance_policy`, `log_insurance_claim` |
 | All | | `undo_change` |
@@ -326,7 +325,7 @@ On first run (empty DB), the app seeds four wallets and 26 categories so you sta
 | ☕ Relax | ฿3,000 | Dining Out, Cafe, Food Delivery, Gifts & Events, Donations, Friends & Social, Shopping, Self-care, Fitness & Sport, Entertainment, Subscriptions, Software & Dev Tools, Gadgets, Learning |
 | 📈 Investment | ฿8,000 | None: money you invest counts as a transfer, not as spending |
 
-You can rename, add and delete all of them on the Categories page.
+You can rename, add and delete all of them on the Wallet page.
 
 ---
 

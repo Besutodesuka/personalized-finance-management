@@ -83,6 +83,7 @@ Outcome and constraints only, no design.
 | R20 | The app's API is available as AI tools, chosen with a decorator, for the chat and for MCP clients. | `[CONFIRMED]` | Owner, 2026-12-31 |
 | R21 | At least 16 starting categories that fit an office worker and software engineer, with family, gifts, social and health. | `[CONFIRMED]` the 26 names in the plan; the owner can add and delete them | Owner by voice, 2026-12-31 |
 | R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. Only the refill, add and subtract of the master wallet went away later (R31). | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+| R33 | The budget page and the page of wallets and categories are one page, called Wallet. Everything both can do stays. | `[CONFIRMED]` the merge and the name; `[DRAFT]` the order on the page | Owner, 2027-01-01 |
 | R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R25 | Upload payment slips from the mobile banking app as pictures, one or several at once, chosen from the photos on the iPhone. Each slip is an expense of its own; no statement is needed. | `[CONFIRMED]` choosing photos on the iPhone; `[DRAFT]` the details below | Owner, 2026-12-31 and 2027-01-01 |
@@ -179,6 +180,10 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | R20 | A tool to delete, upload or import | It does not exist; those stay buttons |
 | R20 | A website, or another device, calls the MCP address | It is refused |
 | R22 | The old addresses of the wallets page and the chat page | They lead to the new places |
+| R33 | The menu | One entry, "Wallet", in place of "Budget" and "Categories" |
+| R33 | The old addresses of the budget page and the categories page | They lead to the Wallet page |
+| R33 | The Wallet page | Today's spending, the totals of the month, the master wallet, every wallet with its categories and limit, both charts, subscriptions and recent expenses. Each wallet is shown once |
+| R33 | The daily average of a month that is over | The spending divided by all days of that month, not by today's date |
 | R23 | A new expense | No tag. Tags on saved expenses stay as they are |
 | R24 | An expense that passes a limit | It is saved, and the page says by how much the limit is passed |
 
@@ -310,3 +315,4 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | 2027-01-01 | R8 changed by the owner: a month on the overview is the calendar month plus the card round that closes in it. Added R29, the cash flow plot, and R30, the credit card label. |
 | 2027-01-01 | Added R31: the balance of the master wallet follows from the items only. Refill, add and subtract are gone. |
 | 2027-01-01 | Added R32: the categories of a wallet are chosen from the wallet. Until now each category had to be opened and moved alone. |
+| 2027-01-01 | Added R33: the budget page and the page of wallets and categories became one page, called Wallet. The daily average of a past month was divided by today's date, and now by the days of that month. |

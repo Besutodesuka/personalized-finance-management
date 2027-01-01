@@ -102,7 +102,7 @@ export default function ExpenseForm({ expense, slip, wallets, categories, onClos
               </optgroup>
             ))}
           </select>
-          {!categories.length && <p className="text-xs text-gray-600">Add a category first, on the Categories page.</p>}
+          {!categories.length && <p className="text-xs text-gray-600">Add a category first, on the Wallet page.</p>}
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="expense-tag">Tag</label>
