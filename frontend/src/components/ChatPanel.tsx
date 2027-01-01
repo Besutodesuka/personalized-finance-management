@@ -42,6 +42,20 @@ const WELCOME: Message = {
     "Hi! I'm your finance assistant. Tell me about expenses (\"I spent 150 on coffee at Relax\") or ask about what is on this page. I can add and update records directly.",
 }
 const OPEN_KEY = 'chat-open'
+/** The app says something every 5 seconds, so after this long the line is dead. */
+const DEAD_LINE = 20_000
+
+interface Saved {
+  messages: Message[]
+  /** The Mac is still working out the answer. */
+  running: boolean
+}
+
+/** A saved conversation as it is shown. A question at the end waits for its answer, or the answer broke off. */
+function shown({ messages, running }: Saved): Message[] {
+  const waiting = running || messages[messages.length - 1]?.role === 'user'
+  return [WELCOME, ...messages, ...(waiting ? [{ role: 'assistant' as const, content: running ? '' : 'The answer stopped early. Ask again.' }] : [])]
+}
 
 function ThinkingBlock({ text, live }: { text: string; live?: boolean }) {
   const [open, setOpen] = useState(live ?? false)
@@ -98,6 +112,7 @@ export default function ChatPanel() {
   const [model, setModel] = useState('Local model')
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [lost, setLost] = useState(false)
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [announce, setAnnounce] = useState('')
   const screen = useCurrentScreen()
@@ -145,19 +160,47 @@ export default function ChatPanel() {
     }
   }, [])
 
+  /** Waits for an answer that the Mac is working out, also through a phone that was locked or offline. */
+  const follow = useCallback(async (id: string, mine: number) => {
+    let answer = ''
+    setLoading(true)
+    while (mine === wanted.current) {
+      await new Promise((r) => setTimeout(r, 2000))
+      try {
+        const saved = await api.get<Saved>(`/chat/sessions/${id}/messages`)
+        if (mine !== wanted.current) break
+        setLost(false)
+        const now = shown(saved)
+        setMessages(now)
+        if (saved.running) continue
+        const last = now[now.length - 1]
+        if (last.actions?.some((a) => a.change_id)) refreshScreen()
+        answer = last.content
+        break
+      } catch (e) {
+        if ((e as Error).message === 'Session not found') break
+        setLost(true)
+      }
+    }
+    setLost(false)
+    setLoading(false)
+    return answer
+  }, [])
+
   const openSession = useCallback(async (id: string) => {
     const mine = ++wanted.current
     setSessionId(id)
     setHistory(false)
     try {
-      const res = await api.get<{ messages: Message[] }>(`/chat/sessions/${id}/messages`)
+      const saved = await api.get<Saved>(`/chat/sessions/${id}/messages`)
       if (mine !== wanted.current) return
       setOutcomes({})
-      setMessages([WELCOME, ...res.messages])
+      setMessages(shown(saved))
+      if (saved.running) setAnnounce(await follow(id, mine))
     } catch {
       if (mine === wanted.current) setMessages([WELCOME])
     }
-  }, [])
+  }, [follow])
 
   // The first time the panel opens: model name and the newest conversation.
   useEffect(() => {
@@ -229,7 +272,7 @@ export default function ChatPanel() {
   const send = async () => {
     const msg = input.trim()
     if (!msg || loading) return
-    wanted.current++
+    const mine = ++wanted.current
     setInput('')
     setHistory(false)
     setAnnounce('')
@@ -246,12 +289,23 @@ export default function ChatPanel() {
       patchLast((m) => ({ ...m, content: message }))
     }
 
+    let id = ''
+    const connection = new AbortController()
+    let silence: ReturnType<typeof setTimeout> | undefined
+    const heard = () => {
+      clearTimeout(silence)
+      silence = setTimeout(() => connection.abort(), DEAD_LINE)
+    }
+
     try {
+      heard()
       const res = await fetch(`${BASE}/chat/stream`, {
         method: 'POST',
+        signal: connection.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: msg, session_id: sessionId, screen: currentScreen() }),
       })
+      if (res.status === 409) return fail((await res.json()).detail)
       if (!res.ok || !res.body) throw new Error('no stream')
 
       const reader = res.body.getReader()
@@ -262,6 +316,7 @@ export default function ChatPanel() {
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
+        heard()
         buf += decoder.decode(value, { stream: true })
         const parts = buf.split('\n\n')
         buf = parts.pop() ?? ''
@@ -270,7 +325,8 @@ export default function ChatPanel() {
           if (!line.startsWith('data:')) continue
           const ev = JSON.parse(line.slice(5).trim())
           if (ev.type === 'session') {
-            setSessionId(ev.session_id)
+            id = ev.session_id
+            setSessionId(id)
           } else if (ev.type === 'thinking') {
             patchLast((m) => ({ ...m, thinking: (m.thinking ?? '') + ev.delta }))
           } else if (ev.type === 'content') {
@@ -291,10 +347,13 @@ export default function ChatPanel() {
           }
         }
       }
-      if (!finished) fail(`${reply}\n\nThe answer stopped early.`.trim())
+      if (!finished) throw new Error('cut off')
     } catch {
-      fail('Connection error. Check that the app is running.')
+      if (!id) return fail('Connection error. Check that the app is running.')
+      setLost(true)
+      reply = await follow(id, mine)
     } finally {
+      clearTimeout(silence)
       setLoading(false)
       setAnnounce([...summaries, reply].filter(Boolean).join('. '))
       loadSessions() // titles and order
@@ -376,7 +435,9 @@ export default function ChatPanel() {
                       {m.role === 'assistant' ? <Markdown>{m.content}</Markdown> : m.content}
                     </div>
                   )}
-                  {live && !m.content && !m.thinking && <span className="text-xs text-gray-500">thinking…</span>}
+                  {live && (lost || (!m.content && !m.thinking)) && (
+                    <span className="text-xs text-gray-500">{lost ? 'Connection lost. Connecting again…' : 'thinking…'}</span>
+                  )}
                 </div>
               )
             })}
