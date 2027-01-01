@@ -15,6 +15,7 @@ AI, SAI, SP, ST, DB, CHAT, MAIN, PAY, REC, EXP, SUB, TOOLS, CHG, SLIPS = (f"back
     "tools.py", "changes.py", "slips.py"))
 PAGE, API, NEXT, FINDER = ("frontend/src/app/statements/page.tsx", "frontend/src/lib/api.ts", "frontend/next.config.ts",
                            "frontend/src/components/SubscriptionFinder.tsx")
+READER, CM, RCM = "backend/read_card_messages.swift", "backend/card_messages.py", "backend/routers/card_messages.py"
 
 
 def at(path, first, last=None, span=0):
@@ -357,6 +358,116 @@ page("pipeline-find-subscriptions", "workflow", 2, "Pipeline: find subscriptions
          "A card file without a total does not count as covered, so its months say 'no statement'."]),
 })
 
+page("pipeline-card-messages", "workflow", 2, "Pipeline: card SMS into the books", {
+    "lanes": [{"id": "mac", "label": "Reader on the Mac"}, {"id": "app", "label": "The app"}, {"id": "books", "label": "Your books"},
+              {"id": "EX", "label": "Left out or stopped", "variant": "exception"}],
+    "mainPath": ["sender", "filter", "parse", "new", "category", "expense"],
+    "nodes": [
+        {"id": "sender", "lane": "mac", "col": 0, "type": "backend", "icon": "mail", "label": "Read one sender",
+         "sublabel": "BANGKOKBANK, old and new", "sources": [at(READER, 'let query = """', "WHERE h.id LIKE")],
+         "detail": "Opens the database of Messages read-only and asks for this sender alone."},
+        {"id": "filter", "lane": "mac", "col": 1, "type": "backend", "icon": "filter", "label": "Keep card purchases",
+         "sublabel": "Nothing else leaves", "sources": [at(READER, "let purchase = try!")]},
+        {"id": "parse", "lane": "app", "col": 2, "type": "backend", "icon": "doc", "label": "parse()",
+         "sublabel": "Card, shop, price, time", "sources": [at(CM, "def parse(", "return found")]},
+        {"id": "new", "lane": "app", "col": 3, "type": "backend", "icon": "search", "label": "New to the books?",
+         "sublabel": "Each SMS counts once", "sources": [at(RCM, 'if found["date"] < start', "continue")]},
+        {"id": "category", "lane": "app", "col": 4, "type": "backend", "icon": "brain", "label": "Find the category",
+         "sublabel": "Last choice, then rules", "sources": [at(RCM, "apply_remembered(conn, [row]", "fallback_category(conn)")]},
+        {"id": "bill", "lane": "books", "col": 3, "type": "external", "icon": "calendar", "label": "Card bill imported",
+         "sublabel": "Once a month", "sources": [at(ST, 'messages = card_messages.on_bill(conn, rows) if')]},
+        {"id": "match", "lane": "books", "col": 4, "type": "backend", "icon": "sync", "label": "on_bill()",
+         "sublabel": "Same price, 3 days apart", "sources": [at(CM, "def on_bill(", "waiting.remove(")],
+         "detail": "The first part of an installment matches the full price. The category goes along."},
+        {"id": "expense", "lane": "books", "col": 5, "type": "database", "icon": "database", "label": "Card expense",
+         "sublabel": "Counted once", "sources": [at(RCM, 'insert(conn, "expenses", found')]},
+        {"id": "denied", "lane": "EX", "col": 0, "type": "security", "icon": "lock", "label": "Messages closed",
+         "sublabel": "Full Disk Access is off",
+         "drilldowns": [{"href": "connect-imessage.html", "label": "Proposed: connect with a click", "diagram_type": "workflow"}],
+         "sources": [at(READER, 'finish("Messages cannot be read.')]},
+        {"id": "private", "lane": "EX", "col": 1, "type": "security", "icon": "stop", "label": "Codes, balances",
+         "sublabel": "Dropped on the Mac", "sources": [at(READER, "if let match = purchase", span=2)]},
+        {"id": "off", "lane": "EX", "col": 2, "type": "security", "icon": "failure", "label": "App is not running",
+         "sublabel": "Next read takes them all", "sources": [at(READER, 'finish("The expense app did not take')]},
+        {"id": "known", "lane": "EX", "col": 3, "type": "security", "icon": "stop", "label": "Skipped",
+         "sublabel": "Seen, or before the books", "sources": [at(RCM, 'if found["date"] < start', "continue")]},
+    ],
+    "edges": [
+        {"id": "c1", "from": "sender", "to": "filter", "label": "all its SMS", "variant": "emphasis", "citations": [at(READER, "while sqlite3_step(rows)")]},
+        {"id": "c2", "from": "filter", "to": "parse", "label": "on this Mac only", "variant": "emphasis", "citations": [at(READER, 'var request = URLRequest(')]},
+        {"id": "c3", "from": "parse", "to": "new", "label": "purchases", "variant": "emphasis", "citations": [at(RCM, "for found in parse(messages.text)")]},
+        {"id": "c4", "from": "new", "to": "category", "label": "new", "variant": "emphasis", "citations": [at(RCM, 'insert(conn, "card_messages", seen)')]},
+        {"id": "c5", "from": "category", "to": "expense", "label": "save", "variant": "emphasis", "citations": [at(RCM, 'insert(conn, "expenses", found')]},
+        {"id": "c6", "from": "bill", "to": "match", "label": "its lines", "citations": [at(ST, 'messages = card_messages.on_bill(conn, rows) if')]},
+        {"id": "c7", "from": "match", "to": "expense", "label": "bill replaces SMS", "citations": [at(ST, 'conn.execute("UPDATE card_messages SET statement_id')]},
+        {"id": "c8", "from": "sender", "to": "denied", "label": "no right", "role": "error", "variant": "security", "citations": [at(READER, "guard sqlite3_open_v2(")]},
+        {"id": "c9", "from": "filter", "to": "private", "label": "not a purchase", "role": "error", "variant": "security", "citations": [at(READER, "if let match = purchase", span=2)]},
+        {"id": "c10", "from": "filter", "to": "off", "label": "no answer", "role": "error", "variant": "security", "citations": [at(READER, "guard error == nil", span=3)]},
+        {"id": "c11", "from": "new", "to": "known", "label": "no", "role": "error", "variant": "security", "citations": [at(RCM, 'if found["date"] < start', "continue")]},
+    ],
+    "cards": cards(
+        ["Card purchases show up weeks before the bill does.",
+         "The reader is a program of its own, so the app itself never gets the right to open Messages."],
+        ["Another bank: the sender and the pattern in read_card_messages.swift, then PURCHASE in card_messages.py.",
+         "How the owner turns it on: the page Proposed: connect iMessage."],
+        ["A refund or a cancelled purchase has another text. It has not been seen yet and is left out.",
+         "The master wallet does not change: the card is paid later, from the bank account."]),
+})
+
+# Not built yet: only the steps with `sources` exist. When it is, give every step its own, and drop "Proposed" from the title.
+page("connect-imessage", "workflow", 2, "Proposed: connect iMessage with a click", {
+    "lanes": [{"id": "you", "label": "You"}, {"id": "app", "label": "The app"}, {"id": "mac", "label": "Reader on the Mac"},
+              {"id": "EX", "label": "What the page says when stuck", "variant": "exception"}],
+    "mainPath": ["click", "prepare", "try", "switch", "again", "read", "connected"],
+    "nodes": [
+        {"id": "click", "lane": "you", "col": 0, "type": "frontend", "icon": "mobile", "label": "Connect iMessage",
+         "sublabel": "One button, one time", "detail": "On the Statements page, where the other sources come in."},
+        {"id": "prepare", "lane": "app", "col": 0, "type": "backend", "icon": "tool", "label": "Build the reader",
+         "sublabel": "About a second", "detail": "The app makes the small program Expense Card Messages and starts it. Nothing is installed to run in the background."},
+        {"id": "try", "lane": "mac", "col": 1, "type": "backend", "icon": "key", "label": "Try to open Messages",
+         "sublabel": "macOS refuses at first", "sources": [at(READER, "guard sqlite3_open_v2(", span=1)]},
+        {"id": "switch", "lane": "you", "col": 2, "type": "external", "icon": "lock", "label": "Turn on the switch",
+         "sublabel": "On the Mac, only by you", "detail": "The app opens System Settings at Full Disk Access and shows which name to turn on. macOS lets no program do this step."},
+        {"id": "again", "lane": "app", "col": 3, "type": "backend", "icon": "sync", "label": "Notice it by itself",
+         "sublabel": "Tries every few seconds"},
+        {"id": "read", "lane": "mac", "col": 4, "type": "backend", "icon": "mail", "label": "Read all card SMS",
+         "sublabel": "Old ones too", "sources": [at(READER, 'let query = """', "WHERE h.id LIKE")],
+         "drilldowns": [{"href": "pipeline-card-messages.html", "label": "How each SMS gets into the books", "diagram_type": "workflow"}]},
+        {"id": "connected", "lane": "you", "col": 5, "type": "frontend", "icon": "success", "label": "Connected",
+         "sublabel": "Last read, and how many"},
+        {"id": "start", "lane": "app", "col": 5, "type": "backend", "icon": "clock", "label": "While the app runs",
+         "sublabel": "At start, then every 5 min"},
+        {"id": "unfinished", "lane": "EX", "col": 1, "type": "security", "icon": "waiting", "label": "Waiting for the switch",
+         "sublabel": "From an iPhone: go to the Mac"},
+        {"id": "nochat", "lane": "EX", "col": 4, "type": "security", "icon": "mail", "label": "No BANGKOKBANK chat",
+         "sublabel": "Shows how to sync the SMS", "sources": [at(READER, "if total == 0 { finish(")]},
+    ],
+    "edges": [
+        {"id": "p1", "from": "click", "to": "prepare", "label": "click", "variant": "emphasis"},
+        {"id": "p2", "from": "prepare", "to": "try", "label": "start it", "variant": "emphasis"},
+        {"id": "p3", "from": "try", "to": "switch", "label": "open Settings", "variant": "emphasis"},
+        {"id": "p4", "from": "switch", "to": "again", "label": "turned on", "variant": "emphasis"},
+        {"id": "p5", "from": "again", "to": "read", "label": "allowed", "variant": "emphasis"},
+        {"id": "p6", "from": "read", "to": "connected", "label": "purchases added", "variant": "emphasis"},
+        {"id": "p7", "from": "start", "to": "read", "label": "read again"},
+        {"id": "p8", "from": "try", "to": "unfinished", "label": "not yet", "role": "error", "variant": "security"},
+        {"id": "p9", "from": "read", "to": "nochat", "label": "none found", "role": "error", "variant": "security"},
+    ],
+    "cards": [
+        {"dot": "emerald", "title": "When the app runs", "items": [
+            "It starts the reader at once, then every 5 minutes.",
+            "When the app is off, nothing runs. The next start reads everything again and adds only what is new."]},
+        {"dot": "cyan", "title": "What changes from today", "items": [
+            "Today: two commands in a terminal, and a background service that also runs while the app is off.",
+            "Proposed: one button. The service and the commands go away."]},
+        {"dot": "amber", "title": "Kept safe", "items": [
+            "The button takes no text and no file. It can only start this one reader.",
+            "The AI chat and MCP clients cannot press it.",
+            "Disconnect is next to it. The expenses stay.",
+            "macOS 27.3 can limit some apps to chosen folders. If the Mac offers it, choose only Messages."]},
+    ],
+})
+
 page("index", "architecture", 1, "Expense app: its design patterns", {
     "layout": {"mode": "grid"},
     "components": [
@@ -369,6 +480,7 @@ page("index", "architecture", 1, "Expense app: its design patterns", {
         use("subs", 0, 3, "backend", "bookmark", "Find subscriptions", "Pipeline", "recurring.py", [at(REC, "def find(", "return found if"), at(SUB, "def _candidates(", "return sorted(found")], "pipeline-find-subscriptions", "workflow"),
         use("state", 1, 3, "database", "flag", "Follow a statement", "State", "statements table", [at(DB, "processing|review|imported|failed")], "state-statement-status", "lifecycle"),
         use("chain", 2, 2, "backend", "filter", "Decide what a row is", "Chain", "_read_bank()", [at(ST, "def _read_bank(", "return doc, rows")], "chain-decide-each-row", "workflow"),
+        use("sms", 2, 0, "external", "mail", "Read card SMS", "Pipeline", "read_card_messages.swift", [at(READER, 'let query = """', "WHERE h.id LIKE")], "pipeline-card-messages", "workflow"),
         use("strategy", 2, 3, "external", "ai", "Choose the AI", "Strategy + Adapter", "ai_provider.py", [complete], "strategy-choose-the-ai", "class"),
     ],
     "connections": [
@@ -376,6 +488,7 @@ page("index", "architecture", 1, "Expense app: its design patterns", {
         {"id": "o3", "from": "root", "to": "command", "label": "chat message", "citations": [at(MAIN, "for module in (wallets", "app.include_router(")]},
         {"id": "o4", "from": "root", "to": "async", "label": "PDF", "variant": "emphasis", "citations": [at(MAIN, "for module in (wallets", "app.include_router(")]},
         {"id": "o12", "from": "root", "to": "slips", "label": "photo", "citations": [at(EXP, "slips.parse(slips.recognize(raw))")]},
+        {"id": "o13", "from": "sms", "to": "root", "label": "purchases", "citations": [at(READER, "var request = URLRequest(")]},
         {"id": "o5", "from": "async", "to": "state", "label": "moves status", "citations": [at(ST, '**doc, "status": "review"')]},
         {"id": "o6", "from": "async", "to": "chain", "label": "bank rows", "variant": "emphasis", "citations": [at(ST, "doc, rows = _read_bank(")]},
         {"id": "o7", "from": "async", "to": "strategy", "label": "card text", "citations": [at(ST, "doc, rows = _read_card(")]},

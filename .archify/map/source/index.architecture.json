@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "0e86ea5db5b7bb776c5ed33db3808b63b66c71d8",
+   "revision": "3968eaf9deabdef81c26be3ce58496e1d5e0a1f2",
    "link_mode": "local-only"
   }
  },
@@ -218,6 +218,29 @@
    ]
   },
   {
+   "id": "sms",
+   "type": "external",
+   "icon": "mail",
+   "label": "Read card SMS",
+   "sublabel": "Pipeline: read_card_messages.swift",
+   "row": 2,
+   "col": 0,
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 24,
+     "end_line": 26
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "pipeline-card-messages.html",
+     "label": "Pipeline: open the roles",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
    "id": "strategy",
    "type": "external",
    "icon": "ai",
@@ -293,6 +316,19 @@
      "path": "backend/routers/expenses.py",
      "line": 83,
      "end_line": 83
+    }
+   ]
+  },
+  {
+   "id": "o13",
+   "from": "sms",
+   "to": "root",
+   "label": "purchases",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 51,
+     "end_line": 51
     }
    ]
   },

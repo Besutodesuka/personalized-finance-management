@@ -1,0 +1,261 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Proposed: connect iMessage with a click",
+  "locale": "en",
+  "output": "connect-imessage.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "3968eaf9deabdef81c26be3ce58496e1d5e0a1f2",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "lanes": [
+  {
+   "id": "you",
+   "label": "You"
+  },
+  {
+   "id": "app",
+   "label": "The app"
+  },
+  {
+   "id": "mac",
+   "label": "Reader on the Mac"
+  },
+  {
+   "id": "EX",
+   "label": "What the page says when stuck",
+   "variant": "exception"
+  }
+ ],
+ "mainPath": [
+  "click",
+  "prepare",
+  "try",
+  "switch",
+  "again",
+  "read",
+  "connected"
+ ],
+ "nodes": [
+  {
+   "id": "click",
+   "lane": "you",
+   "col": 0,
+   "type": "frontend",
+   "icon": "mobile",
+   "label": "Connect iMessage",
+   "sublabel": "One button, one time",
+   "detail": "On the Statements page, where the other sources come in."
+  },
+  {
+   "id": "prepare",
+   "lane": "app",
+   "col": 0,
+   "type": "backend",
+   "icon": "tool",
+   "label": "Build the reader",
+   "sublabel": "About a second",
+   "detail": "The app makes the small program Expense Card Messages and starts it. Nothing is installed to run in the background."
+  },
+  {
+   "id": "try",
+   "lane": "mac",
+   "col": 1,
+   "type": "backend",
+   "icon": "key",
+   "label": "Try to open Messages",
+   "sublabel": "macOS refuses at first",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 28,
+     "end_line": 29
+    }
+   ]
+  },
+  {
+   "id": "switch",
+   "lane": "you",
+   "col": 2,
+   "type": "external",
+   "icon": "lock",
+   "label": "Turn on the switch",
+   "sublabel": "On the Mac, only by you",
+   "detail": "The app opens System Settings at Full Disk Access and shows which name to turn on. macOS lets no program do this step."
+  },
+  {
+   "id": "again",
+   "lane": "app",
+   "col": 3,
+   "type": "backend",
+   "icon": "sync",
+   "label": "Notice it by itself",
+   "sublabel": "Tries every few seconds"
+  },
+  {
+   "id": "read",
+   "lane": "mac",
+   "col": 4,
+   "type": "backend",
+   "icon": "mail",
+   "label": "Read all card SMS",
+   "sublabel": "Old ones too",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 24,
+     "end_line": 26
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "pipeline-card-messages.html",
+     "label": "How each SMS gets into the books",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "connected",
+   "lane": "you",
+   "col": 5,
+   "type": "frontend",
+   "icon": "success",
+   "label": "Connected",
+   "sublabel": "Last read, and how many"
+  },
+  {
+   "id": "start",
+   "lane": "app",
+   "col": 5,
+   "type": "backend",
+   "icon": "clock",
+   "label": "While the app runs",
+   "sublabel": "At start, then every 5 min"
+  },
+  {
+   "id": "unfinished",
+   "lane": "EX",
+   "col": 1,
+   "type": "security",
+   "icon": "waiting",
+   "label": "Waiting for the switch",
+   "sublabel": "From an iPhone: go to the Mac"
+  },
+  {
+   "id": "nochat",
+   "lane": "EX",
+   "col": 4,
+   "type": "security",
+   "icon": "mail",
+   "label": "No BANGKOKBANK chat",
+   "sublabel": "Shows how to sync the SMS",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 49,
+     "end_line": 49
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "from": "click",
+   "to": "prepare",
+   "label": "click",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p2",
+   "from": "prepare",
+   "to": "try",
+   "label": "start it",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p3",
+   "from": "try",
+   "to": "switch",
+   "label": "open Settings",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p4",
+   "from": "switch",
+   "to": "again",
+   "label": "turned on",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p5",
+   "from": "again",
+   "to": "read",
+   "label": "allowed",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p6",
+   "from": "read",
+   "to": "connected",
+   "label": "purchases added",
+   "variant": "emphasis"
+  },
+  {
+   "id": "p7",
+   "from": "start",
+   "to": "read",
+   "label": "read again"
+  },
+  {
+   "id": "p8",
+   "from": "try",
+   "to": "unfinished",
+   "label": "not yet",
+   "role": "error",
+   "variant": "security"
+  },
+  {
+   "id": "p9",
+   "from": "read",
+   "to": "nochat",
+   "label": "none found",
+   "role": "error",
+   "variant": "security"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "When the app runs",
+   "items": [
+    "It starts the reader at once, then every 5 minutes.",
+    "When the app is off, nothing runs. The next start reads everything again and adds only what is new."
+   ]
+  },
+  {
+   "dot": "cyan",
+   "title": "What changes from today",
+   "items": [
+    "Today: two commands in a terminal, and a background service that also runs while the app is off.",
+    "Proposed: one button. The service and the commands go away."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Kept safe",
+   "items": [
+    "The button takes no text and no file. It can only start this one reader.",
+    "The AI chat and MCP clients cannot press it.",
+    "Disconnect is next to it. The expenses stay.",
+    "macOS 27.3 can limit some apps to chosen folders. If the Mac offers it, choose only Messages."
+   ]
+  }
+ ]
+}
