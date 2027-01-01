@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "revision": "3b202fb159d4821a0190f30bd0c26d1bf2597b60",
    "link_mode": "local-only"
   }
  },
@@ -68,6 +68,27 @@
      "href": "command-chat-tools.html",
      "label": "Command: open the roles",
      "diagram_type": "sequence"
+    }
+   ]
+  },
+  {
+   "id": "slips",
+   "type": "backend",
+   "icon": "mobile",
+   "label": "Read photos of slips",
+   "sublabel": "Adapter: slips.py",
+   "row": 2,
+   "col": 1,
+   "sources": [
+    {
+     "path": "backend/slips.py",
+     "line": 35,
+     "end_line": 45
+    },
+    {
+     "path": "backend/slips.py",
+     "line": 81,
+     "end_line": 81
     }
    ]
   },
@@ -161,8 +182,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 149,
-     "end_line": 149
+     "line": 151,
+     "end_line": 151
     }
    ],
    "drilldowns": [
@@ -259,6 +280,19 @@
      "path": "backend/main.py",
      "line": 39,
      "end_line": 41
+    }
+   ]
+  },
+  {
+   "id": "o12",
+   "from": "root",
+   "to": "slips",
+   "label": "photo",
+   "citations": [
+    {
+     "path": "backend/routers/expenses.py",
+     "line": 81,
+     "end_line": 81
     }
    ]
   },
@@ -366,10 +400,11 @@
    "dot": "emerald",
    "title": "Start here",
    "items": [
-    "Click a box to see which code plays each role. Boxes without a page: Proxy, Composition root.",
+    "Click a box to see which code plays each role. Boxes without a page: Proxy, Composition root, Adapter.",
     "Another AI server: Choose the AI.",
     "A row lands in the wrong category: Decide what a row is.",
     "A subscription is not found: Find subscriptions.",
+    "A slip is read wrong: the patterns at the top of slips.py.",
     "A new thing the chat can do: Let an AI act."
    ]
   },
