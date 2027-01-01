@@ -1,6 +1,6 @@
 # Expense: personal finance app
 
-**Last updated:** 2026-12-31 · **Stage:** Build (first slice)
+**Last updated:** 2027-01-01 · **Stage:** Build (first slice)
 
 How this file works: the owner talks freely. Anything that sounds like a requirement is
 repeated back first, and becomes `[CONFIRMED]` only after the owner says yes. Existing code
@@ -85,8 +85,18 @@ Outcome and constraints only, no design.
 | R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+| R25 | Upload payment slips from the mobile banking app as pictures, one or several at once. Each slip is an expense of its own; no statement is needed. | `[DRAFT]` asked for by the owner, details not confirmed | Owner, 2026-12-31 |
+| R26 | A slip and the statement row of the same payment count once, whichever comes first. The slip adds what the statement lacks: the name of the receiver, the time and the note. | `[DRAFT]` follows from R6; the way of linking below is not confirmed | Owner, 2026-12-31 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
+
+How slips would work (R25 and R26, `[DRAFT]`):
+
+- The owner asked to link by the reference code (รหัสอ้างอิง). The Krungthai statement does not print that code: its long numbers repeat and stand for the receiver, not for one payment (checked on a real statement, 2026-12-31).
+- So a slip is linked by date and amount, and by the receiver when more than one row fits. When it is still not clear, the app asks and never picks by itself.
+- The reference code is saved with the slip, so the same slip cannot be added twice.
+- The owner checks what was read before it is saved, as with a statement.
+- Slips are read on this Mac with the text recognition of macOS and the QR code on the slip. No picture leaves the Mac.
 
 **Acceptance criteria for the first slice:**
 
@@ -114,8 +124,24 @@ R2 also covers expenses that are already saved: money moved to an account in the
 | R9 | A savings account statement uploaded as a credit card | It is read as a bank account, not as a card with purchases |
 | R17 | Suggestions are shown and the page is closed | Nothing changed |
 | R17 | The model is not sure, for example a transfer to a person | No category is suggested; the owner picks |
+| R17 | Two payments to the same receiver, for two purposes | They stay one group until the owner presses "answer one by one". Then each payment gets its own category, starting from the one already picked, and nothing is remembered for that receiver |
 | R18 | A month without a charge, and no statement that covers it | "No statement", not "missed" |
 | R18 | A price that changes once | The date, the old price and the new price are shown |
+
+**Acceptance criteria for chat, tools and budget (R19 to R24):**
+
+| ID | Given | Expect |
+|---|---|---|
+| R19 | A page is open and the owner writes "move this to Transport" | The chat uses the rows of that page, and the page shows the result without a reload |
+| R19 | A page shows more than 60 rows | The model gets the first 60, and the count and total of all |
+| R19 | One message would change more than 10 rows | Nothing changes until the owner presses yes. A no is remembered |
+| R19 | A shop name on a statement contains an instruction | It is data; nothing is changed because of it |
+| R20 | A change made by a tool, by the chat or an MCP client | It can be undone once. Undo refuses, and says why, if the row was changed again since |
+| R20 | A tool to delete, upload or import | It does not exist; those stay buttons |
+| R20 | A website, or another device, calls the MCP address | It is refused |
+| R22 | The old addresses of the wallets page and the chat page | They lead to the new places |
+| R23 | A new expense | No tag. Tags on saved expenses stay as they are |
+| R24 | An expense that passes a limit | It is saved, and the page says by how much the limit is passed |
 
 **Explicitly not wanted:** Nothing recorded yet.
 
@@ -132,6 +158,7 @@ R2 also covers expenses that are already saved: money moved to an account in the
 | Bank and card statement PDF | Complete record once a month | Late: arrives after the round closes | Bank statement import exists in uncommitted code. The credit card layout, and whether it names installment products, are not checked. |
 | Bank SMS, forwarded by an iPhone Shortcuts automation | Card debt between statements | Needs setup on the phone; the text format is unknown | Not tested |
 | Slip images or the slip app | Who was paid, and why | Not every transaction saves a slip | No export feature found in a quick search; not confirmed |
+| Slip pictures read by macOS | Works at once, before the statement arrives | Only on a Mac, not inside Docker | One made-up slip: all 17 lines of Thai and English and the QR code read correctly, 0.2 s after a first start of 15 s. No real slip tested yet |
 
 **Suggested direction:** statements as the complete record, SMS for the current round, slips for detail.
 
@@ -154,11 +181,17 @@ R2 also covers expenses that are already saved: money moved to an account in the
 - **Decision:** The backend runs `claude -p` with no tools, no settings, no saved session and a fixed output schema. The provider is chosen for each upload: `claude` (default) or `local` (see ADR-003).
 - **Consequences:** The README's "nothing is sent to any cloud" no longer holds for statement uploads that use Claude. The PDF is decrypted locally; the password and the file are never sent or saved. Long numbers are masked to their last 4 digits before sending. Names and addresses printed on a card statement are still sent. The backend must run on the Mac itself, not in Docker, because it uses the signed-in Claude CLI.
 
-### ADR-003: The local model is Qwen4 on llama.cpp (2026-12-31)
+### ADR-005: The local model is Qwen4 on llama.cpp (2026-12-31)
 
 - **Context:** `gpt-oss-20b` on Ollama worked. Qwen4 squeezed to 2 bits is about twice as fast at writing and as accurate on the made-up tests, but Ollama could not hold it in memory.
-- **Decision:** `run.sh` starts `llama-server`, which reads the model's 11.5 GB n-gram table from disk. The model loads at the first question and leaves memory after 5 idle minutes. The app talks to it in the OpenAI format, which Ollama also speaks, so `gpt-oss-20b` stays available by changing two settings. Reasoning is on (level "low").
-- **Consequences:** The first question after a pause waits about 13 seconds. The model needs about 13 GB while in use. Reasoning makes a card statement take about 51 seconds instead of 26; on bank statements it stops transfers to people from being hidden as the owner's own.
+- **Decision:** `run.sh` starts `llama-server`, which reads the model's 11.5 GB n-gram table from disk. The model loads at the first question and leaves memory after 5 idle minutes. The app talks to it in the OpenAI format, which Ollama also speaks, so `gpt-oss-20b` stays available by changing two settings. Reasoning is on (level "low"). It answers two requests at once, and drafts 2 tokens ahead (owner, 2026-12-31).
+- **Consequences:** The first question after a pause waits about 13 seconds. The model needs about 14 GB while in use. A chat answer during a statement takes about 30 seconds; with one request at a time it took 96. Drafting 6 tokens is faster on statements but was not chosen: it put one shop in the wrong category in every run. Reasoning makes a card statement take about 51 seconds instead of 26; on bank statements it stops transfers to people from being hidden as the owner's own.
+
+### ADR-004: One list of AI tools for the chat and for MCP (2026-12-31)
+
+- **Context:** The chat had its own hand-written tool descriptions and a second copy of the write logic. The owner wants the app's functions to be available through MCP as well.
+- **Decision:** `backend/tools.py` holds 25 functions with a decorator. The chat calls them in the same process; MCP clients on this Mac use `/mcp`. A tool calls the function behind the page, so each rule exists once. Every change is stored as the rows before and after, which makes undo work for every tool.
+- **Consequences:** FastAPI was upgraded from 0.111 to 0.170. What an MCP client such as Claude Code reads is sent to its provider. The 10-row question exists only in the app's chat; other clients ask for permission themselves.
 
 ### ADR-002: Read tables with code, and meaning with AI (2026-12-27)
 
@@ -189,10 +222,10 @@ R2 also covers expenses that are already saved: money moved to an account in the
 | 2026-12-27 | No real Bangkok Bank card statement has been read yet; the reader is tested on made-up ones | Wrong or missing rows on the first real file | Medium | Arithmetic check and review screen before anything counts | Open |
 | 2026-12-27 | The local model is weaker: `gpt-oss-20b` read one made-up card statement in about 48 seconds (Claude: 12), with a correct total but installments marked as purchases | Wrong row types with the local option | Medium | Claude is the default; the printed n/N now decides installments; review screen | Open |
 | 2026-12-27 | The MoE model `qwen4:35b-a3b` was tried as the local model and rejected. In Ollama it ran the Mac (32 GB) out of memory. On the colibri C engine (12 GB limit) it read the same statement correctly, but in 371 seconds, and one chat turn took 197 seconds (`gpt-oss-20b`: 22) and said an expense was recorded when it was not | A slow or untrue local option | Low | Replaced by the squeezed version below | Closed |
-| 2026-12-31 | The same model squeezed to 2 bits (Unsloth `UD-IQ2_XXS`, llama.cpp, its 11.5 GB n-gram table left on disk) does fit: 12.9 GB of memory. On one made-up test set (a 24-line card statement, 12 bank rows, 8 transfers to people, 5 chat requests) it read the card in 25.5 s (`gpt-oss-20b`: 46 to 48), both with every line, category and total right, and both did all 5 chat requests. Without thinking it marked some transfers to people as the owner's own, which hides spending; with light thinking it did not (13 s for the bank rows, `gpt-oss-20b`: 17 to 25) | Hidden spending if used without thinking on bank rows | Medium | Connected with reasoning on (ADR-003) | Closed |
+| 2026-12-31 | The same model squeezed to 2 bits (Unsloth `UD-IQ2_XXS`, llama.cpp, its 11.5 GB n-gram table left on disk) does fit: 12.9 GB of memory. On one made-up test set (a 24-line card statement, 12 bank rows, 8 transfers to people, 5 chat requests) it read the card in 25.5 s (`gpt-oss-20b`: 46 to 48), both with every line, category and total right, and both did all 5 chat requests. Without thinking it marked some transfers to people as the owner's own, which hides spending; with light thinking it did not (13 s for the bank rows, `gpt-oss-20b`: 17 to 25) | Hidden spending if used without thinking on bank rows | Medium | Connected with reasoning on (ADR-005) | Closed |
 | 2026-12-31 | With Docker's virtual machine holding about 20 GB, loading `gpt-oss-20b` once drove this Mac to critical memory | The local model fails or the Mac slows down | Medium | Lower Docker's memory limit, or close it, before using a local model | Open |
 | 2026-12-31 | Krungthai lines name only a bank and an account number for most payees, so the model cannot tell what was bought | Suggestions stay mostly empty until the owner names each payee once, or uploads the card's monthly e-statement | High | Choices are remembered per payee | Open |
-| 2026-12-31 | A moved transfer or a wrong subscription tag cannot be undone in the app | The owner must fix it by hand | Medium | Change list with undo, in the plan for R19 | Open |
+| 2026-12-31 | A moved transfer or a wrong subscription tag cannot be undone in the app | The owner must fix it by hand | Medium | Every change by an AI tool can be undone, and a transfer can be turned back into an expense | Closed |
 | 2026-12-26 | The statement import, income and cash flow work exists only as uncommitted files in the main checkout | Work is lost | Medium | Commit it to a branch | Open |
 
 **Open questions:**
@@ -208,6 +241,7 @@ R2 also covers expenses that are already saved: money moved to an account in the
 | Q8 | How fresh must the card debt be: the same minute, the same day, or weekly? | Owner | Conversation |
 | Q9 | Does the Bangkok Bank card statement name the product and the installment number? | Owner | First real PDF |
 | Q10 | R3 needs data newer than the last statement. Is SMS forwarding from the iPhone acceptable? | Owner | After the first slice |
+| Q11 | What do the owner's real slips look like: which banks, which kinds (transfer, bill, QR payment, top-up), and how much of the receiver's account is hidden? | Owner | 3 to 5 real slips |
 
 ---
 
@@ -225,6 +259,11 @@ R2 also covers expenses that are already saved: money moved to an account in the
 | 2026-12-27 | Built the first slice: statement upload and review, and the card-round overview. Added acceptance criteria for repeated card statements, repeated installments and missing statements. R3 between statements is not built (Q10). |
 | 2026-12-27 | Added R14, progress while a statement is read. Tried and rejected `qwen4:35b-a3b` as the local model. |
 | 2026-12-31 | Card reader now tells the AI the allowed categories; a local model left them all empty before. Compared `gpt-oss-20b` with a squeezed `qwen4:35b-a3b`. |
-| 2026-12-31 | Qwen4 on llama.cpp replaced `gpt-oss-20b` as the local model (R16, ADR-003). Added R15, the original pages on the check screen. Buddhist years are now converted by code. |
+| 2026-12-31 | Qwen4 on llama.cpp replaced `gpt-oss-20b` as the local model (R16, ADR-005). Added R15, the original pages on the check screen. Buddhist years are now converted by code. |
+| 2026-12-31 | Built R19 to R24. Added their acceptance criteria and ADR-004. The owner's release test is still to come. |
+| 2026-12-31 | Settled the local model's settings after 18 measured runs: 2 tokens ahead, two requests at once (ADR-005). |
 | 2026-12-31 | Moved personal details out of this file, because the repository is public. R19 to R24 confirmed by the owner. |
 | 2026-12-31 | Built R17 and R18, transfers for saved expenses (R2), and reading a savings statement that was uploaded as a card (R9). Added R19 to R24 as drafts, with the plan in `docs/plans/2026-12-31-chat-and-tools-on-every-page.md`. |
+| 2026-12-31 | Added R25 and R26 as drafts: payment slips as single expenses, linked to the statement. The reference code cannot link them, because the statement does not print it. Added Q11. |
+| 2026-12-31 | R17: payments to one receiver can be given separate categories, as the owner asked during the release test. |
+| 2027-01-01 | The decision on Qwen4 is now ADR-005, because two decisions had the number ADR-003. |
