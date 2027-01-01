@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { CardReader } from '@/lib/types'
@@ -81,7 +82,8 @@ export default function CardMessages() {
           <p>
             <span className="text-emerald-800">✓ Connected.</span> {reader.purchases} card purchases in {reader.messages} SMS, {reader.added} new
             {' '}at the last look, {new Date(reader.read_at!).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.
-            {' '}Purchases from before your first statement are left out.
+            {' '}Purchases from before your first statement are only on the <Link href="/card" className="underline">Credit card</Link> page.
+            {!!reader.unread && ` ${reader.unread} SMS about the card could not be read.`}
           </p>
         )}
       </div>

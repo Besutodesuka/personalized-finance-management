@@ -40,7 +40,7 @@ def older(conn) -> list[dict]:
         "SELECT period_end FROM statements WHERE doc_type='credit_card' AND status='imported' "
         "AND period_end IS NOT NULL AND total_due IS NOT NULL")}
     rows = [dict(r) | {"round": round_of(r["date"]), "on_card": True} | dict.fromkeys(
-        ("doc_type", "line_type", "spend_type", "statement_id", "wallet_id")) for r in conn.execute(
+        ("category_id", "doc_type", "line_type", "spend_type", "statement_id", "wallet_id")) for r in conn.execute(
         "SELECT * FROM older_card_purchases ORDER BY date, id")]
     return [r for r in rows if r["round"] not in billed]
 

@@ -240,6 +240,32 @@ def test_r37_deleting_a_subscription_frees_the_older_charges(client):
     assert len(candidates(client)[0]["charges"]) == 4
 
 
+APPS = [sms("APPLE.COM/BILL", "2026-12-10", 35), sms("APPLE.COM/BILL", "2026-12-12", 700)]
+
+
+def test_r37_a_new_service_is_offered_for_each_price(client):
+    send(client, *APPS, sms("NOODLE HOUSE", "2026-12-11", 120))
+    found = candidates(client)
+    assert [(c["amount"], c["billing_cycle"], c["new"], c["ended"]) for c in found] == [
+        (700, "monthly", True, False), (35, "monthly", True, False)]
+    confirm(client, found[0])
+    assert [c["amount"] for c in candidates(client)] == [35]
+    send(client, *APPS, sms("APPLE.COM/BILL", "2027-01-12", 700))
+    assert client.get("/api/subscriptions?today=2027-01-13").json()[0]["history"]["count"] == 2
+
+
+def test_r37_a_service_that_did_not_come_back_is_not_offered(client):
+    send(client, *APPS)
+    assert len(candidates(client, "2027-01-17")) == 1  # the one of 12 December is due until today
+    assert candidates(client, "2027-02-12") == []
+
+
+def test_r37_a_rhythm_is_not_called_new(client):
+    send(client, sms("NETFLIX.COM", "2026-11-10", 419), sms("NETFLIX.COM", "2026-12-10", 419))
+    (found,) = candidates(client)
+    assert (found["new"], len(found["charges"])) == (False, 2)
+
+
 def test_r20_the_ai_can_read_the_card_round(client):
     import tools
     send(client, sms("NOODLE HOUSE", "2026-12-01", 1000))

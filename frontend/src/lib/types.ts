@@ -77,6 +77,8 @@ export interface SubscriptionCandidate {
   on_card: boolean
   /** The last expected charge did not come, although it would have been seen. */
   ended: boolean
+  /** Seen for the first time, and the next charge is not due yet. */
+  new: boolean
   charges: Pick<Expense, 'id' | 'date' | 'amount'>[]
 }
 
@@ -191,6 +193,8 @@ export interface CardReader {
   messages?: number | null
   purchases?: number | null
   added?: number | null
+  /** About the card, but in a form that the app does not know. */
+  unread?: number | null
 }
 
 export type RowKind = 'expense' | 'income' | 'transfer'
@@ -315,6 +319,8 @@ export interface CardView {
   lines: CardLine[]
   previous_same_day: number | null
   installments: Installment[]
+  /** SMS about the card that the app could not read. */
+  unread_messages: number
 }
 
 export interface Installment {

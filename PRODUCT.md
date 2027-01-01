@@ -144,6 +144,7 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 - All card purchases in the SMS are used. Those from before the first statement are kept apart from the expenses, for this page and for finding subscriptions. When an older statement brings them into the books, they move there and count once.
 - The total paid of a subscription includes them.
 - While the app reads the SMS, a charge that should have come and did not is "missed", as with a statement. A subscription whose last expected charge did not come may have ended: the list says so, and it is saved as paused.
+- A charge in the category Subscriptions whose next one is not due yet is listed too, one entry for each price, with the words that it is too new to tell. An app store bills several subscriptions under one name, so the owner names each.
 - Nothing is marked before the owner confirms it (R18).
 
 **Acceptance criteria for the first slice:**
@@ -205,6 +206,7 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R35 | A message "ท่านใช้บัตร X-1234@SHOP 1,250.00บ. 20/12/26 12:19 น." | An expense of 1,250 baht at SHOP on 20 December 2026, labelled "Credit card", in the round that closes on 18 January |
 | R35 | The same messages are read again every few minutes | Nothing is added twice, and an expense the owner deleted does not come back |
 | R35 | A message with a code, a balance or 0.00 baht | Nothing is stored |
+| R35 | A message about the card in a form that the app does not know | The page says how many there are, because the amount to pay can be too low. Its words are not stored |
 | R35 | Connect iMessage is pressed for the first time | System Settings opens on the Mac, and the page says which switch to turn on |
 | R35 | The switch is turned on | Without another click, the page shows how many purchases were found |
 | R35 | There is no SMS of the bank on the Mac | The page says how to get them there |
@@ -222,6 +224,8 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R36 | A purchase from before the first statement | It is on this page, marked, and in no monthly total |
 | R37 | The same shop charged 199 baht in September and October, before the first statement, and in November | One possible subscription with three charges |
 | R37 | It is confirmed | The total paid counts all three, and the next SMS of that shop is marked by itself |
+| R37 | An app store charged 35 and 700 baht for the first time ten days ago | Two entries, each "too new to tell" |
+| R37 | The same charge, and two months later no second one | It is not listed any more |
 | R37 | A subscription whose next charge did not come while the SMS were read | The list says that it may have ended, and it is saved as paused |
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |

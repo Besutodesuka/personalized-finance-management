@@ -80,19 +80,27 @@ def _candidates(conn, today: str) -> list[dict]:
     # An older card purchase is in no wallet yet.
     usual = conn.execute("SELECT w.id FROM wallets w LEFT JOIN categories c ON c.wallet_id = w.id "
                          "ORDER BY lower(c.name)='subscriptions' DESC LIMIT 1").fetchone()
+    services = {c["id"] for c in conn.execute("SELECT id FROM categories WHERE lower(name)='subscriptions'")}
     payees = defaultdict(list)
     for e in _charges(conn):
         if e["subscription_id"] is None and e["amount"] > 0 and e["line_type"] in (None, "purchase"):
             payees[expense_key(e)].append(e)
     found = []
     for key, expenses in payees.items():
-        for cycle, charges in recurring.find(expenses):
+        repeated = recurring.find(expenses)
+        known = {c["id"] for _, charges in repeated for c in charges}
+        first: dict[float, list] = defaultdict(list)  # an app store bills several under one name
+        for e in expenses:
+            if e["id"] not in known and e["category_id"] in services and recurring.still_due(e, today):
+                first[e["amount"]].append(e)
+        for cycle, charges, new in [*((*r, False) for r in repeated), *(("monthly", c, True) for c in first.values())]:
             last = charges[-1]
             found.append({
                 "payee_key": key, "name": last["description"], "billing_cycle": cycle, "amount": last["amount"],
                 "billing_day": mode(int(c["date"][8:]) for c in reversed(charges)),
                 "wallet_id": last["wallet_id"] or (usual and usual["id"]),
                 "on_card": any(c["card_last4"] or c["doc_type"] == "credit_card" for c in charges),
+                "new": new,
                 "ended": any(day > last["date"] for day in _history(cycle, charges, covered, today, True)["missed"]),
                 "renewal_date": recurring.step(last["date"], cycle, 1).isoformat() if cycle == "yearly" else None,
                 "subscription_id": matching_subscription(conn, key, last["date"], last["amount"]),

@@ -35,8 +35,8 @@ def statement(client):
     return add
 
 
-def candidates(client):
-    resp = client.get("/api/subscriptions/candidates")
+def candidates(client, today=None):
+    resp = client.get("/api/subscriptions/candidates", params={"today": today} if today else {})
     assert resp.status_code == 200, resp.text
     return resp.json()
 
@@ -120,12 +120,12 @@ def test_r18_a_price_change_beside_another_subscription_of_the_same_payee(client
 def test_r18_confirming_creates_the_subscription_and_tags_its_expenses(client, pay):
     ids = pay("FLIXBOX", ("2026-10-05", 199), ("2026-11-05", 199), ("2026-12-06", 219))
     other = pay("LUNCH", ("2026-12-06", 80))
-    (found,) = candidates(client)
+    (found,) = candidates(client, today="2027-02-01")
     assert confirm(client, found, name="Flixbox family").json() == {"ok": True, "subscriptions": 1, "expenses": 3}
     sub = only(client)
     assert (sub["name"], sub["amount"], sub["billing_cycle"], sub["billing_day"]) == ("Flixbox family", 219, "monthly", 5)
     assert tags(client) == {i: sub["id"] for i in ids} | {other[0]: None}
-    assert candidates(client) == [], "it is not proposed again"
+    assert candidates(client, today="2027-02-01") == [], "it is not proposed again"
 
 
 def test_r18_a_yearly_subscription_gets_its_next_renewal(client, pay):

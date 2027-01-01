@@ -140,6 +140,7 @@ export default function CardPage() {
         {r.source === 'messages' ? (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Worked out from the bank&apos;s SMS, not from the bill. The bill can also hold interest, fees, refunds and new installments.{' '}
+            {data.unread_messages > 0 && `${data.unread_messages} SMS about the card could not be read, so this can be too low. `}
             <Link href="/statements" className="underline">Upload the bill</Link>
           </p>
         ) : r.minimum_due !== null && r.status !== 'paid_full' && (

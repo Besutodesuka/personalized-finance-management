@@ -33,6 +33,7 @@ def get_card(month: Optional[str] = Query(None, alias="round", pattern=r"^\d{4}-
         expenses, _, transfers, statements = load(conn)
         older = card_messages.older(conn)
         labels = {r["key"]: r["label"] for r in conn.execute("SELECT * FROM installment_labels")}
+        reader = conn.execute("SELECT unread FROM card_reader").fetchone()
         names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM subscriptions")}
     lines = defaultdict(list)
     for e in [*(e for e in expenses if e["on_card"]), *older]:
@@ -95,4 +96,5 @@ def get_card(month: Optional[str] = Query(None, alias="round", pattern=r"^\d{4}-
         } for e in sorted(lines[month], key=lambda e: (e["date"], e["id"]), reverse=True)],
         "previous_same_day": before and _total(e for e in before if _bought(e) and e["date"] <= previous_end),
         "installments": plans,
+        "unread_messages": (reader and reader["unread"]) or 0,
     }

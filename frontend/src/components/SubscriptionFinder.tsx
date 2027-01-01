@@ -27,7 +27,7 @@ export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
         expense_ids: c.charges.map((e) => e.id), name: names[i] ?? c.name, subscription_id: linkOf(c, i) || null,
       }] : [])
       const r = await api.post<{ subscriptions: number; expenses: number }>('/subscriptions/candidates/apply', { choices })
-      onDone(`Saved ${r.subscriptions} ${r.subscriptions === 1 ? 'subscription' : 'subscriptions'} and marked ${r.expenses} charges.`)
+      onDone(`Saved ${r.subscriptions} ${r.subscriptions === 1 ? 'subscription' : 'subscriptions'} and marked ${r.expenses} ${r.expenses === 1 ? 'charge' : 'charges'}.`)
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -56,8 +56,9 @@ export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
               <p className="break-words text-sm font-medium">{c.name}</p>
               <p className="text-sm">{baht(c.amount)} {c.billing_cycle === 'yearly' ? 'a year' : 'a month'}</p>
               <p className="text-xs text-gray-600">
-                {c.charges.length} charges: {c.charges.map((e) => `${shortDate(e.date)} ${e.date.slice(0, 4)} ${baht(e.amount)}`).join(', ')}
+                {c.charges.length} {c.charges.length === 1 ? 'charge' : 'charges'}: {c.charges.map((e) => `${shortDate(e.date)} ${e.date.slice(0, 4)} ${baht(e.amount)}`).join(', ')}
               </p>
+              {c.new && <p className="text-xs text-gray-600">Too new to tell: the next charge is not due yet. Tick it if you subscribed, and give it a name.</p>}
               {c.ended && <p className="text-xs font-medium text-amber-800">It may have ended: the next charge did not come. It is saved as paused.</p>}
             </div>
             <div className="col-start-2 space-y-2 sm:col-start-auto">
