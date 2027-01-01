@@ -9,10 +9,10 @@ import sys
 
 ROOT, OUT, REV = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
 URL = "https://github.com/Besutodesuka/personalized-finance-management.git"
-AI, SAI, SP, ST, DB, CHAT, MAIN, PAY, REC, EXP, SUB, TOOLS, CHG = (f"backend/{p}" for p in (
+AI, SAI, SP, ST, DB, CHAT, MAIN, PAY, REC, EXP, SUB, TOOLS, CHG, SLIPS = (f"backend/{p}" for p in (
     "ai_provider.py", "statement_ai.py", "statement_parser.py", "routers/statements.py", "db.py", "routers/chat.py", "main.py",
     "payees.py", "recurring.py", "routers/expenses.py", "routers/subscriptions.py",
-    "tools.py", "changes.py"))
+    "tools.py", "changes.py", "slips.py"))
 PAGE, API, NEXT, FINDER = ("frontend/src/app/statements/page.tsx", "frontend/src/lib/api.ts", "frontend/next.config.ts",
                            "frontend/src/components/SubscriptionFinder.tsx")
 
@@ -363,6 +363,7 @@ page("index", "architecture", 1, "Expense app: its design patterns", {
         use("proxy", 1, 0, "frontend", "globe", "One address everywhere", "Proxy", "next.config.ts", [at(NEXT, "rewrites: async", "],")]),
         use("root", 1, 1, "backend", "server", "Wire the backend", "Composition root", "main.py", [at(MAIN, "app = FastAPI(", "app.include_router(")]),
         use("command", 0, 1, "backend", "bot", "Let an AI act", "Command", "tools.py", [at(TOOLS, "async def call(", "_turn.reset(token)")], "command-chat-tools", "sequence"),
+        use("slips", 2, 1, "backend", "mobile", "Read photos of slips", "Adapter", "slips.py", [at(SLIPS, "def recognize(", "return json.loads("), at(SLIPS, "def parse(")]),
         use("uow", 0, 2, "database", "database", "Save all or nothing", "Unit of Work", "db.py", [at(DB, "def get_db(", "conn.close()")], "unit-of-work-save", "class"),
         use("async", 1, 2, "backend", "clock", "Read PDFs in background", "Async + Observer", "statements.py", [at(ST, "jobs.add_task(_process"), at(ST, "def _start_progress(", "return report")], "async-read-a-pdf", "sequence"),
         use("subs", 0, 3, "backend", "bookmark", "Find subscriptions", "Pipeline", "recurring.py", [at(REC, "def find(", "return found if"), at(SUB, "def _candidates(", "return sorted(found")], "pipeline-find-subscriptions", "workflow"),
@@ -374,6 +375,7 @@ page("index", "architecture", 1, "Expense app: its design patterns", {
         {"id": "o2", "from": "proxy", "to": "root", "label": "forwards", "variant": "emphasis", "citations": [at(NEXT, "source: '/api/:path*'")]},
         {"id": "o3", "from": "root", "to": "command", "label": "chat message", "citations": [at(MAIN, "for module in (wallets", "app.include_router(")]},
         {"id": "o4", "from": "root", "to": "async", "label": "PDF", "variant": "emphasis", "citations": [at(MAIN, "for module in (wallets", "app.include_router(")]},
+        {"id": "o12", "from": "root", "to": "slips", "label": "photo", "citations": [at(EXP, "slips.parse(slips.recognize(raw))")]},
         {"id": "o5", "from": "async", "to": "state", "label": "moves status", "citations": [at(ST, '**doc, "status": "review"')]},
         {"id": "o6", "from": "async", "to": "chain", "label": "bank rows", "variant": "emphasis", "citations": [at(ST, "doc, rows = _read_bank(")]},
         {"id": "o7", "from": "async", "to": "strategy", "label": "card text", "citations": [at(ST, "doc, rows = _read_card(")]},
@@ -384,8 +386,8 @@ page("index", "architecture", 1, "Expense app: its design patterns", {
     ],
     "cards": [
         {"dot": "emerald", "title": "Start here", "items": [
-            "Click a box to see which code plays each role. Boxes without a page: Proxy, Composition root.",
-            "Another AI server: Choose the AI.", "A row lands in the wrong category: Decide what a row is.", "A subscription is not found: Find subscriptions.",
+            "Click a box to see which code plays each role. Boxes without a page: Proxy, Composition root, Adapter.",
+            "Another AI server: Choose the AI.", "A row lands in the wrong category: Decide what a row is.", "A subscription is not found: Find subscriptions.", "A slip is read wrong: the patterns at the top of slips.py.",
             "A new thing the chat can do: Let an AI act."]},
         {"dot": "amber", "title": "Looks like, but is not", "items": [
             "Repository: insert() and update() only build SQL. Every router still writes its own queries.",

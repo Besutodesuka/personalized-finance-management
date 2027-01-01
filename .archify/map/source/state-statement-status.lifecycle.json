@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "revision": "3b202fb159d4821a0190f30bd0c26d1bf2597b60",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -130,8 +130,8 @@
     },
     {
      "path": "backend/db.py",
-     "line": 321,
-     "end_line": 323
+     "line": 323,
+     "end_line": 325
     }
    ]
   },
