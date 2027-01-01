@@ -23,7 +23,7 @@ Currency: **THB (฿)**.
 |------|--------------|
 | **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
-| **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category |
+| **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it |
 | **Master Wallet** | Money in minus money out of every item in the app. It changes only when you add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
@@ -249,6 +249,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 |--------|----------|-------------|
 | `GET` | `/health` | Status + active model |
 | `GET/POST` | `/wallets` · `PUT/DELETE /wallets/{id}` | Manage wallets |
+| `PUT` | `/wallets/{id}/categories` | Say which categories are in a wallet |
 | `GET/POST` | `/categories` · `PUT/DELETE /categories/{id}` | Manage categories |
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |

@@ -16,6 +16,7 @@ const TAG_COLORS = {
 type Form =
   | { kind: 'wallet'; wallet?: Wallet }
   | { kind: 'category'; cat?: Category }
+  | { kind: 'contents'; wallet: Wallet }
 
 export default function CategoriesPage() {
   const [wallets, setWallets] = useState<Wallet[]>([])
@@ -64,7 +65,8 @@ export default function CategoriesPage() {
     totals: { master_balance: master?.balance ?? 0, total_limits: totalAllocation },
   }, () => load(month))
 
-  const formTitle = form ? `${(form.kind === 'wallet' ? form.wallet : form.cat) ? 'Edit' : 'Add'} ${form.kind}` : ''
+  const formTitle = !form ? '' : form.kind === 'contents' ? `Categories in ${form.wallet.name}`
+    : `${(form.kind === 'wallet' ? form.wallet : form.cat) ? 'Edit' : 'Add'} ${form.kind}`
   const open = (f: Form) => { setFormError(''); setBusy(false); setForm(f) }
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -72,7 +74,9 @@ export default function CategoriesPage() {
     if (!form) return
     const fd = new FormData(e.currentTarget)
     const text = (name: string) => fd.get(name) as string
-    const [path, id, body] = form.kind === 'wallet'
+    const [path, id, body] = form.kind === 'contents'
+      ? ['/wallets', `${form.wallet.id}/categories`, { category_ids: fd.getAll('category') }]
+      : form.kind === 'wallet'
       ? ['/wallets', form.wallet?.id, {
           name: text('name'), budget: parseFloat(text('budget')), icon: text('icon'), color: text('color'),
         }]
@@ -230,6 +234,8 @@ export default function CategoriesPage() {
 
               <div className="mt-3 border-t border-gray-100">
                 {items.length ? categoryList(items, w.color) : <p className="py-2 text-sm text-gray-600">No categories yet</p>}
+                <button className="btn btn-secondary mt-2 w-full justify-center" aria-label={`Choose categories of ${w.name}`}
+                        onClick={() => open({ kind: 'contents', wallet: w })}>Choose categories</button>
               </div>
             </section>
           )
@@ -274,7 +280,25 @@ export default function CategoriesPage() {
           <>
             <h2 className="text-lg font-semibold mb-4">{formTitle}</h2>
             <form onSubmit={submit}>
-              {form.kind === 'wallet' ? (
+              {form.kind === 'contents' ? (
+                <fieldset className="mb-4">
+                  <legend className="mb-2 text-sm text-gray-600">
+                    A category is in one wallet at a time, and its expenses move with it. One you untick has no wallet until another wallet takes it.
+                  </legend>
+                  {[...categories].sort((a, b) => Number(b.wallet_id === form.wallet.id) - Number(a.wallet_id === form.wallet.id)
+                    || a.name.localeCompare(b.name)).map((c) => (
+                    <label key={c.id} className="flex cursor-pointer items-center gap-3 border-b border-gray-100 py-2.5">
+                      <input type="checkbox" name="category" value={c.id} defaultChecked={c.wallet_id === form.wallet.id}
+                             className="h-5 w-5 shrink-0" />
+                      <span className="min-w-0 flex-1 break-words text-sm font-medium">{c.name}</span>
+                      {c.wallet_id !== form.wallet.id && (
+                        <span className="text-right text-xs text-gray-600">{wallets.find((w) => w.id === c.wallet_id)?.name ?? 'No wallet'}</span>
+                      )}
+                    </label>
+                  ))}
+                  {!categories.length && <p className="text-sm text-gray-600">No categories yet. Add one first.</p>}
+                </fieldset>
+              ) : form.kind === 'wallet' ? (
                 <>
                   <div className="form-group">
                     <label className="form-label" htmlFor="wallet-name">Name</label>

@@ -11,6 +11,10 @@ class Wallet(BaseModel):
     icon: str = "💰"
 
 
+class WalletCategories(BaseModel):
+    category_ids: list[str]
+
+
 class Category(BaseModel):
     name: str
     wallet_id: str

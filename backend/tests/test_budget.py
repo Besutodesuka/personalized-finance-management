@@ -90,6 +90,44 @@ def test_a_category_that_changes_wallet_takes_its_expenses_along(client, cats):
     assert (where[follows["id"]], where[elsewhere["id"]]) == (new, "another wallet")
 
 
+def choose(client, wallet_id, *ids):
+    return client.put(f"/api/wallets/{wallet_id}/categories", json={"category_ids": ids})
+
+
+def test_r32_a_wallet_takes_the_chosen_categories_with_their_expenses(client, cats):
+    cafe, travel, utilities = cats["Cafe"], cats["Travel"], cats["Utilities"]
+    assert travel["wallet_id"] not in (cafe["wallet_id"], utilities["wallet_id"])
+    follows = spend(client, cafe, 10)
+    elsewhere = spend(client, cafe, 20, wallet_id="another wallet")
+    assert choose(client, travel["wallet_id"], travel["id"], cafe["id"], utilities["id"]).status_code == 200
+    now = {c["name"]: c["wallet_id"] for c in client.get("/api/categories").json()}
+    assert now["Cafe"] == now["Utilities"] == now["Travel"] == travel["wallet_id"]
+    assert {n: w for n, w in now.items() if n not in ("Cafe", "Utilities")} == {
+        n: c["wallet_id"] for n, c in cats.items() if n not in ("Cafe", "Utilities")}
+    where = {e["id"]: e["wallet_id"] for e in client.get("/api/expenses").json()}
+    assert (where[follows["id"]], where[elsewhere["id"]]) == (travel["wallet_id"], "another wallet")
+
+
+def test_r32_a_category_that_is_not_chosen_has_no_wallet_until_another_takes_it(client, cats):
+    cafe, travel = cats["Cafe"], cats["Travel"]
+    spend(client, cafe, 10)
+    here = [c["id"] for c in cats.values() if c["wallet_id"] == cafe["wallet_id"]]
+    choose(client, cafe["wallet_id"], *(i for i in here if i != cafe["id"]))
+    wallets = {w["id"] for w in client.get("/api/wallets").json()}
+    assert {c["name"] for c in client.get("/api/categories").json() if c["wallet_id"] not in wallets} == {"Cafe"}
+    assert sum(w["spent"] for w in board(client)["wallet_breakdown"]) == 0
+    choose(client, travel["wallet_id"], travel["id"], cafe["id"])
+    assert {w["wallet"]["id"]: w["spent"] for w in board(client)["wallet_breakdown"]}[travel["wallet_id"]] == 10
+
+
+def test_r32_an_unknown_wallet_or_category_changes_nothing(client, cats):
+    wallet = cats["Travel"]["wallet_id"]
+    assert choose(client, "nowhere", cats["Cafe"]["id"]).status_code == 404
+    assert choose(client, wallet, cats["Cafe"]["id"], "nothing").status_code == 400
+    assert {c["name"]: c["wallet_id"] for c in client.get("/api/categories").json()} == {
+        n: c["wallet_id"] for n, c in cats.items()}
+
+
 @pytest.mark.parametrize("name, spend_type, shown", [
     ("Gadgets", "Gadgets", "Renamed"),     # it was its own group
     ("Gadgets", None, "Renamed"),
