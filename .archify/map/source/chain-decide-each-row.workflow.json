@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "73d2e5e6cb6a5ae235e8208145a39d39bd2ebfd2",
+   "revision": "0e86ea5db5b7bb776c5ed33db3808b63b66c71d8",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -47,8 +47,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 151,
-     "end_line": 152
+     "line": 155,
+     "end_line": 156
     }
    ]
   },
@@ -114,8 +114,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 175,
-     "end_line": 178
+     "line": 179,
+     "end_line": 182
     }
    ],
    "detail": "Out becomes an expense, in becomes income with `guess_income_source`."
@@ -131,8 +131,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 162,
-     "end_line": 162
+     "line": 166,
+     "end_line": 166
     }
    ],
    "detail": "`matched_by` is remembered, rule or ai."
@@ -148,8 +148,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 211,
-     "end_line": 211
+     "line": 219,
+     "end_line": 219
     }
    ]
   }
@@ -164,8 +164,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 159,
-     "end_line": 159
+     "line": 163,
+     "end_line": 163
     }
    ]
   },
@@ -178,8 +178,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 160,
-     "end_line": 160
+     "line": 164,
+     "end_line": 164
     }
    ]
   },
@@ -192,8 +192,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 165,
-     "end_line": 165
+     "line": 169,
+     "end_line": 169
     }
    ]
   },
@@ -206,8 +206,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 175,
-     "end_line": 176
+     "line": 179,
+     "end_line": 180
     }
    ]
   },
@@ -220,8 +220,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 211,
-     "end_line": 211
+     "line": 219,
+     "end_line": 219
     }
    ]
   },
@@ -259,8 +259,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 170,
-     "end_line": 170
+     "line": 174,
+     "end_line": 174
     }
    ]
   },
@@ -272,8 +272,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 211,
-     "end_line": 211
+     "line": 219,
+     "end_line": 219
     }
    ]
   }

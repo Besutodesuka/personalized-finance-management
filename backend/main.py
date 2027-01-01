@@ -6,6 +6,7 @@ import tools
 from config import CORS_ORIGINS, MODEL_NAME, VLLM_URL
 from db import init_db, migrate_json, migrate_schema, seed_defaults
 from routers import (
+    card_messages,
     categories,
     changes,
     chat,
@@ -37,7 +38,7 @@ migrate_json()
 seed_defaults()
 
 for module in (wallets, categories, expenses, income, subscriptions, master_wallet,
-               dashboard, chat, changes, export, insurance, statements, overview):
+               dashboard, chat, changes, export, insurance, statements, card_messages, overview):
     app.include_router(module.router)
 
 # For MCP clients on this computer. It refuses other hosts and websites, and the web server does not pass it on.

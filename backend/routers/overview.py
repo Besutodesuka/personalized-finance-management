@@ -53,8 +53,11 @@ def load(conn) -> tuple[list, list, list, list]:
     for rows in (expenses, income, transfers):
         rows = [dict(r) for r in rows]
         for r in rows:
-            r["on_card"] = r["doc_type"] == "credit_card"
-            if r["on_card"] and r["period_end"]:
+            message = r.get("card_last4")  # a card purchase that no bill lists yet
+            r["on_card"] = bool(message) or r["doc_type"] == "credit_card"
+            if message:
+                r["round"] = round_of(r["date"])
+            elif r["on_card"] and r["period_end"]:
                 r["round"] = r["period_end"][:7]
             else:
                 r["round"] = r.get("for_month") or (round_of(r["date"]) if r.get("source") == "salary" else r["date"][:7])

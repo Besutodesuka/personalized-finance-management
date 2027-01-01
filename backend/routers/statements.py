@@ -16,12 +16,14 @@ from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Respo
 from pydantic import BaseModel
 
 import ai_provider
+import card_messages
 import statement_ai
 import statement_parser
 from ai_provider import AIError
 from config import AI_PROVIDER
 from db import get_db, insert, new_id, row_to_dict, sql, update
 from payees import apply_remembered, norm, payee_key, remember
+from rounds import round_of
 from routers.income import SOURCES
 from routers.subscriptions import matching_subscription
 from statement_parser import StatementError
@@ -67,10 +69,12 @@ def _mark_duplicates(conn, rows: list[dict]) -> None:
     span = (min(r["date"] for r in rows), max(r["date"] for r in rows))
     booked = Counter()
     typed = Counter((r["date"], round(abs(r["amount"]), 2)) for r in conn.execute(
-        "SELECT date, amount FROM expenses WHERE statement_id IS NULL AND date BETWEEN ? AND ?", span))
+        "SELECT date, amount FROM expenses WHERE statement_id IS NULL AND card_last4 IS NULL AND date BETWEEN ? AND ?",
+        span))
     for table in ("expenses", "income", "transfers"):
-        for r in conn.execute(
-                sql("SELECT date, amount, description FROM {table} WHERE date BETWEEN ? AND ?", table=table), span):
+        for r in conn.execute(sql("SELECT * FROM {table} WHERE date BETWEEN ? AND ?", table=table), span):
+            if row_to_dict(r).get("card_last4"):
+                continue  # the line of the bill takes its place
             booked[(r["date"], round(abs(r["amount"]), 2), norm(r["description"]))] += 1
     for row in rows:
         if row["line_type"] == "installment":
@@ -203,6 +207,10 @@ def _process(statement_id: str, doc_type: str, pdf: bytes, text: str, bank: str,
             if doc_type == "credit_card":
                 spending = [r for r in rows if r["kind"] == "expense" and r["line_type"] in ("purchase", "installment")]
                 apply_remembered(conn, spending, {c["id"] for c in categories})
+                unsorted = {c["id"] for c in categories if c["name"] == FALLBACK_CATEGORY}
+                for index, message in card_messages.on_bill(conn, rows).items():
+                    if message["category_id"] not in unsorted:
+                        rows[index].update(category_id=message["category_id"], matched_by="remembered")
             _mark_duplicates(conn, rows)
             for row in rows:
                 row["include"] = not row["duplicate"]
@@ -324,7 +332,8 @@ def import_statement(statement_id: str, review: Review):
         _mark_duplicates(conn, rows)
         by_index = {r["index"]: r for r in rows}
         categories = {r["id"]: row_to_dict(r) for r in conn.execute("SELECT * FROM categories")}
-        counts, skipped = Counter(), 0
+        counts, skipped, left = Counter(), 0, 0
+        messages = card_messages.on_bill(conn, rows) if claimed["doc_type"] == "credit_card" else {}
 
         for choice in review.rows:
             row = by_index.get(choice.index)
@@ -351,6 +360,9 @@ def import_statement(statement_id: str, review: Review):
                 skipped += 1
                 continue
             counts[row["kind"]] += 1
+            if message := messages.get(row["index"]):
+                conn.execute("DELETE FROM expenses WHERE id=?", (message["id"],))
+                conn.execute("UPDATE card_messages SET statement_id=? WHERE expense_id=?", (statement_id, message["id"]))
             base = {"id": new_id(), "date": row["date"], "amount": row["amount"],
                     "description": row["description"] or "Statement entry", "statement_id": statement_id}
             if row["kind"] == "transfer":
@@ -369,9 +381,12 @@ def import_statement(statement_id: str, review: Review):
                     "subscription_id": matching_subscription(conn, payee_key(row), row["date"], row["amount"])
                     if may_repeat else None})
         update(conn, "statements", statement_id, {"rows_json": json.dumps(rows, ensure_ascii=False)})
+        if claimed["doc_type"] == "credit_card":
+            left = sum(round_of(r["date"]) == claimed["period_end"][:7] for r in conn.execute(
+                "SELECT date FROM expenses WHERE card_last4 IS NOT NULL"))
     _originals.pop(statement_id, None)
     return {"ok": True, "expenses": counts["expense"], "income": counts["income"], "transfers": counts["transfer"],
-            "skipped_duplicates": skipped, "round": claimed["period_end"]}
+            "skipped_duplicates": skipped, "messages_left": left, "round": claimed["period_end"]}
 
 
 @router.delete("/{statement_id}")
@@ -382,6 +397,7 @@ def delete_statement(statement_id: str):
             raise HTTPException(409, "This file is still being read")
         for table in ("expenses", "income", "transfers"):
             conn.execute(sql("DELETE FROM {table} WHERE statement_id=?", table=table), (statement_id,))
+        conn.execute("DELETE FROM card_messages WHERE statement_id=?", (statement_id,))  # so that they can come back
         conn.execute("DELETE FROM statements WHERE id=?", (statement_id,))
     _originals.pop(statement_id, None)
     return {"ok": True}

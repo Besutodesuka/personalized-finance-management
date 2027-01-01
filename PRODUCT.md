@@ -95,6 +95,7 @@ Outcome and constraints only, no design.
 | R30 | An expense that comes from a credit card bill is labelled as such, in the overview and wherever single expenses are listed. | `[CONFIRMED]` | Owner, 2027-01-01 |
 | R31 | The master wallet has no refill, no add and no subtract. Its balance follows only from the items in the app: adding, changing or deleting an item changes it. | `[CONFIRMED]` the rule; `[DRAFT]` which items count, below | Owner, 2027-01-01 |
 | R32 | The owner chooses from a wallet which categories belong to it. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
+| R35 | Credit card purchases reach the books from the bank's SMS, before the bill is out. The Mac reads them from Messages, old ones too, without work for the owner. | `[CONFIRMED]` reading them on the Mac, not with screenshots or a shortcut on the iPhone; `[DRAFT]` the details below | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -115,6 +116,15 @@ What the master wallet counts (R31, `[DRAFT]`): the same money as the cash flow 
 Where the master wallet starts (R34, `[DRAFT]`): at the balance printed on the first row of the oldest imported bank statement, before that row. Without a bank statement it starts at 0. An item added by hand with a date before that statement does not count, because the bank had already taken it out of the starting amount. It knows one bank account: bank statements do not store their account number.
 
 How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a time. Ticking it in a wallet takes it out of the one it was in. Unticking it leaves it without a wallet, under "No wallet", until another wallet takes it. Its expenses, also those of earlier months, move with it.
+
+How card messages work (R35, `[DRAFT]`):
+
+- A small program on the Mac reads the messages of one sender, BANGKOKBANK, and passes on only those that say a card was used. One-time codes, balances and the messages of other people are never passed on or stored. Only this program gets the right to read Messages, not the app and not Claude.
+- Each message becomes an expense with the "Credit card" label, in the card round of its date. Its category is the one remembered for that shop, or the one a rule knows; otherwise it is Uncategorized. A message of 0.00 baht is not a purchase.
+- A message counts once, also after the owner deleted its expense.
+- Only messages from the first day of the oldest statement on are added, so that no month holds card purchases alone. An older statement brings in older messages.
+- The bill is the complete record. When it is imported, its line takes the place of the message: the same amount, at most 3 days apart. The first part of an installment takes the place of the full price. The category goes along. A message without a line on the bill stays, and the app says how many there are.
+- The program needs the SMS on the Mac: Messages in iCloud, or Text Message Forwarding on the iPhone.
 
 **Acceptance criteria for the first slice:**
 
@@ -172,6 +182,12 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | R34 | An older bank statement is uploaded later | The start moves to that statement, and the balance stays the one the bank printed last |
 | R34 | An expense dated before the first statement is added by hand | The balance does not change |
 | R34 | A card statement is imported | The balance does not change |
+| R35 | A message "ท่านใช้บัตร X-1234@SHOP 1,250.00บ. 20/12/26 12:19 น." | An expense of 1,250 baht at SHOP on 20 December 2026, labelled "Credit card", in the round that closes on 18 January |
+| R35 | The same messages are read again every few minutes | Nothing is added twice, and an expense the owner deleted does not come back |
+| R35 | A message with a code, a balance or 0.00 baht | Nothing is stored |
+| R35 | A card purchase from a message | The master wallet does not change |
+| R35 | The card bill arrives with the same purchases | Each counts once, with the category it had |
+| R35 | The bill turns a purchase into an installment | The first part replaces the full price |
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |
 
@@ -207,7 +223,7 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | Source | Good for | Weak point | Checked? |
 |---|---|---|---|
 | Bank and card statement PDF | Complete record once a month | Late: arrives after the round closes | Bank statement import exists in uncommitted code. The credit card layout, and whether it names installment products, are not checked. |
-| Bank SMS, forwarded by an iPhone Shortcuts automation | Card debt between statements | Needs setup on the phone; the text format is unknown | Not tested |
+| Bank SMS, read from Messages on the Mac | Card purchases between statements | The program needs Full Disk Access from the owner, and the SMS must reach the Mac | The format of a purchase was seen on a screenshot of the owner, 2027-01-01. Reading the real messages is not tested yet |
 | Slip images or the slip app | Who was paid, and why | Not every transaction saves a slip | No export feature found in a quick search; not confirmed |
 | Slip pictures read by macOS | Works at once, before the statement arrives | Only on a Mac, not inside Docker | One made-up slip: all 17 lines of Thai and English and the QR code read correctly, 0.2 s after a first start of 15 s. No real slip tested yet |
 
@@ -216,7 +232,7 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 **Cheap checks before any build:**
 
 1. Open one credit card e-statement: does it name each installment's product and remaining months?
-2. Forward one bank SMS with an iPhone Shortcuts automation: does it run without a tap?
+2. Do the bank's SMS show up in Messages on the Mac, old ones too?
 
 ## 5. Business Case [EMPTY]
 
@@ -291,7 +307,7 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | Q7 | Confirm ADR-003: installments count month by month. | Owner | Conversation |
 | Q8 | How fresh must the card debt be: the same minute, the same day, or weekly? | Owner | Conversation |
 | Q9 | Does the Bangkok Bank card statement name the product and the installment number? | Owner | First real PDF |
-| Q10 | R3 needs data newer than the last statement. Is SMS forwarding from the iPhone acceptable? | Owner | After the first slice |
+| Q10 | Answered by R35: the Mac reads the SMS. Still open: what do a refund and a cancelled purchase look like in an SMS? | Owner | First real one |
 | Q11 | What do the owner's real slips look like: which banks, which kinds (transfer, bill, QR payment, top-up), and how much of the receiver's account is hidden? | Owner | 3 to 5 real slips |
 
 ---
@@ -324,3 +340,4 @@ How choosing categories works (R32, `[DRAFT]`): a category is in one wallet at a
 | 2027-01-01 | Added R32: the categories of a wallet are chosen from the wallet. Until now each category had to be opened and moved alone. |
 | 2027-01-01 | Added R33: the budget page and the page of wallets and categories became one page, called Wallet. The daily average of a past month was divided by today's date, and now by the days of that month. |
 | 2027-01-01 | Added R34: the master wallet starts from what the account held before its first bank statement. It started at 0 before, so the total was too low by that amount. |
+| 2027-01-01 | Added R35: card purchases from the bank's SMS, read on the Mac. Q10 is answered. |
