@@ -34,12 +34,19 @@ def add_purchases(conn, text: str) -> int:
     categories = {c["id"]: row_to_dict(c) for c in conn.execute("SELECT * FROM categories")}
     bills = {r["period_end"][:7]: r["id"] for r in conn.execute(
         "SELECT id, period_end FROM statements WHERE doc_type='credit_card' AND status='imported'")}
-    # Older months would hold card purchases alone. An older statement lets their messages in.
+    # Older months would hold card purchases alone, so these are kept apart. An older statement lets them in.
     start = conn.execute("SELECT min(period_start) FROM statements WHERE status='imported'").fetchone()[0] or ""
     for found in parse(text):
-        if found["date"] < start or conn.execute(
-                "SELECT 1 FROM card_messages WHERE ref=?", (found["ref"],)).fetchone():
+        if conn.execute("SELECT 1 FROM card_messages WHERE ref=?", (found["ref"],)).fetchone():
             continue
+        kept = conn.execute("SELECT * FROM older_card_purchases WHERE id=?", (found["ref"],)).fetchone()
+        if found["date"] < start:
+            if not kept:
+                key = payee_key(found | {"direction": "debit"})
+                insert(conn, "older_card_purchases", {("id" if k == "ref" else k): v for k, v in found.items()} | {
+                    "subscription_id": matching_subscription(conn, key, found["date"], found["amount"])})
+            continue
+        conn.execute("DELETE FROM older_card_purchases WHERE id=?", (found["ref"],))
         bill = bills.get(round_of(found["date"]))
         seen = {"ref": found.pop("ref"), "expense_id": None if bill else new_id(), "statement_id": bill}
         insert(conn, "card_messages", seen)
@@ -51,7 +58,8 @@ def add_purchases(conn, text: str) -> int:
         category = categories.get(row["category_id"]) or fallback_category(conn)
         insert(conn, "expenses", found | {
             "id": seen["expense_id"], "category_id": category["id"], "wallet_id": category["wallet_id"],
-            "subscription_id": matching_subscription(conn, payee_key(row), found["date"], found["amount"])})
+            "subscription_id": kept["subscription_id"] if kept else matching_subscription(
+                conn, payee_key(row), found["date"], found["amount"])})
         added += 1
     return added
 

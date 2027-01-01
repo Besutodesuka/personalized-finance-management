@@ -2,6 +2,7 @@
 import re
 from datetime import date
 
+from rounds import round_of
 from statement_parser import normalize_date, parse_amount
 
 # "ท่านใช้บัตร X-1234@SHOP 1,250.00บ. 20/12/26 12:19 น." A shop has no "@", so a match never runs into the next message.
@@ -18,6 +19,17 @@ def parse(text: str) -> list[dict]:
             found.append({"ref": f"{card} {day} {time} {amount:.2f}", "card_last4": card, "date": day,
                           "amount": amount, "description": " ".join(shop.split())})
     return found
+
+
+def older(conn) -> list[dict]:
+    """Purchases from before the first statement, shaped like saved expenses. A card bill takes the place of its round."""
+    billed = {r["period_end"][:7] for r in conn.execute(
+        "SELECT period_end FROM statements WHERE doc_type='credit_card' AND status='imported' "
+        "AND period_end IS NOT NULL AND total_due IS NOT NULL")}
+    rows = [dict(r) | {"round": round_of(r["date"]), "on_card": True} | dict.fromkeys(
+        ("doc_type", "line_type", "spend_type", "statement_id", "wallet_id")) for r in conn.execute(
+        "SELECT * FROM older_card_purchases ORDER BY date, id")]
+    return [r for r in rows if r["round"] not in billed]
 
 
 def on_bill(conn, rows: list[dict]) -> dict[int, dict]:

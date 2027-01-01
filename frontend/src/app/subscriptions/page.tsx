@@ -27,7 +27,7 @@ function History({ sub: { history: h, amount } }: { sub: Subscription }) {
       {h.price_changes.map((c) => (
         <p key={c.date}>Price {c.to > c.from ? 'went up' : 'went down'} on {shortDate(c.date)} {c.date.slice(0, 4)}: {baht(c.from)} to {baht(c.to)}</p>
       ))}
-      {h.missed.length > 0 && <p className="font-medium text-amber-800">No charge on the statement: {months(h.missed)}</p>}
+      {h.missed.length > 0 && <p className="font-medium text-amber-800">No charge seen: {months(h.missed)}</p>}
       {h.no_statement.length > 0 && <p>No statement for this month: {months(h.no_statement)}</p>}
     </div>
   )

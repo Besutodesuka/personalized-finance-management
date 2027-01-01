@@ -36,7 +36,7 @@ def export_json():
             "categories": [row_to_dict(r) for r in conn.execute("SELECT * FROM categories")],
             "expenses": [row_to_dict(r) for r in conn.execute("SELECT * FROM expenses")],
             **{table: [row_to_dict(r) for r in conn.execute(sql("SELECT * FROM {table}", table=table))]
-               for table in ("income", "transfers", "statements", "payee_rules", "installment_labels")},
+               for table in ("income", "transfers", "statements", "payee_rules", "installment_labels", "older_card_purchases")},
             "subscriptions": [row_to_dict(r) for r in conn.execute("SELECT * FROM subscriptions")],
             "exported_at": datetime.now().isoformat(),
         })

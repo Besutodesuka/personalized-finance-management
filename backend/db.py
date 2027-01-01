@@ -131,6 +131,14 @@ def init_db():
                 expense_id TEXT,
                 statement_id TEXT            -- the bill that took its place
             );
+            CREATE TABLE IF NOT EXISTS older_card_purchases (  -- SMS from before the first statement: not in the books
+                id TEXT PRIMARY KEY,         -- the ref of the message
+                card_last4 TEXT NOT NULL,
+                date TEXT NOT NULL,
+                amount REAL NOT NULL,
+                description TEXT NOT NULL,
+                subscription_id TEXT
+            );
             CREATE TABLE IF NOT EXISTS card_reader (  -- one row while the owner lets the app read the bank's SMS
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 state TEXT NOT NULL,         -- ok|no_access|no_messages|failed

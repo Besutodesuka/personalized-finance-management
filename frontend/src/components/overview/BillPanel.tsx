@@ -13,16 +13,20 @@ const STATUS = {
   partly_paid: { icon: '◐', label: 'Partly paid', cls: 'bg-amber-50 text-amber-800' },
   unpaid: { icon: '!', label: 'Not paid', cls: 'bg-red-50 text-red-800' },
   unknown: { icon: '?', label: 'Payment not seen yet', cls: 'bg-gray-100 text-gray-700' },
+  // Only for a round without a bill, worked out from the bank's SMS.
+  open: { icon: '○', label: 'Not due yet', cls: 'bg-indigo-50 text-indigo-800' },
+  covered: { icon: '✓', label: 'Paid', cls: 'bg-emerald-50 text-emerald-800' },
+  short: { icon: '◐', label: 'Paid less than this', cls: 'bg-amber-50 text-amber-800' },
 }
 
 const parts = (b: Bill) =>
   PARTS.map((p) => ({ ...p, amount: p.key === 'charges' ? b.interest + b.fees : b[p.key] }))
 
-function Status({ status }: { status: Bill['status'] }) {
+export function Status({ status, label }: { status: keyof typeof STATUS; label?: string }) {
   const s = STATUS[status]
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>
-      <span aria-hidden>{s.icon}</span> {s.label}
+      <span aria-hidden>{s.icon}</span> {label ?? s.label}
     </span>
   )
 }

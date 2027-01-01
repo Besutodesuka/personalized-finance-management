@@ -41,8 +41,8 @@ def candidates(client):
     return resp.json()
 
 
-def confirm(client, *found, **fields):
-    return client.post("/api/subscriptions/candidates/apply", json={"choices": [
+def confirm(client, *found, today=None, **fields):
+    return client.post("/api/subscriptions/candidates/apply", params={"today": today} if today else {}, json={"choices": [
         {"expense_ids": [c["id"] for c in f["charges"]], "name": f["name"]} | fields for f in found]})
 
 
@@ -207,7 +207,7 @@ def test_r18_a_charge_close_to_the_edge_of_the_statement_is_not_called_missed(cl
 def test_r18_a_charge_that_is_not_due_yet_and_a_paused_subscription_are_not_missed(client, pay, statement):
     card = statement("2026-08-19", "2026-12-18")
     pay("FLIXBOX", ("2026-09-05", 199), ("2026-10-05", 199), statement=card)
-    confirm(client, *candidates(client))
+    confirm(client, *candidates(client), today="2026-11-07")
     sub = only(client, today="2026-11-07")
     assert sub["history"]["missed"] == []
     assert only(client, today="2026-11-20")["history"]["missed"] == ["2026-11-05"]
