@@ -74,10 +74,6 @@ class ClaimStatusUpdate(BaseModel):
     status: str  # submitted|approved|paid|rejected
 
 
-class MasterWalletAdjust(BaseModel):
-    amount: float  # positive = add, negative = subtract
-
-
 class ChatHistoryItem(BaseModel):
     role: str
     content: str

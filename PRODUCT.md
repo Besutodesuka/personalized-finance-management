@@ -82,7 +82,7 @@ Outcome and constraints only, no design.
 | R19 | AI chat is not a tab. It opens on every page, reads what that page shows, and can make changes there. | `[CONFIRMED]` | Owner, 2026-12-31 |
 | R20 | The app's API is available as AI tools, chosen with a decorator, for the chat and for MCP clients. | `[CONFIRMED]` | Owner, 2026-12-31 |
 | R21 | At least 16 starting categories that fit an office worker and software engineer, with family, gifts, social and health. | `[CONFIRMED]` the 26 names in the plan; the owner can add and delete them | Owner by voice, 2026-12-31 |
-| R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
+| R22 | Wallets and categories are one page. Everything both pages can do today stays: add, edit, delete, budgets. Only the refill, add and subtract of the master wallet went away later (R31). | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R23 | Planned or unexpected is an optional tag, empty by default. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R24 | A budget is only a limit, for a wallet or, if the owner wants, for one category: the app says when it is passed and blocks nothing. | `[CONFIRMED]` | Owner by voice, 2026-12-31 |
 | R25 | Upload payment slips from the mobile banking app as pictures, one or several at once, chosen from the photos on the iPhone. Each slip is an expense of its own; no statement is needed. | `[CONFIRMED]` choosing photos on the iPhone; `[DRAFT]` the details below | Owner, 2026-12-31 and 2027-01-01 |
@@ -91,6 +91,7 @@ Outcome and constraints only, no design.
 | R28 | The overview says which days it counts: the days of the calendar month, and the days of the card round. | `[DRAFT]` follows from R8 | Owner, 2027-01-01 |
 | R29 | A plot of the cash flow: money in against money out for each month. | `[CONFIRMED]` the plot; `[DRAFT]` what counts as in and out, below | Owner, 2027-01-01 |
 | R30 | An expense that comes from a credit card bill is labelled as such, in the overview and wherever single expenses are listed. | `[CONFIRMED]` | Owner, 2027-01-01 |
+| R31 | The master wallet has no refill, no add and no subtract. Its balance follows only from the items in the app: adding, changing or deleting an item changes it. | `[CONFIRMED]` the rule; `[DRAFT]` which items count, below | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -105,6 +106,8 @@ How slips would work (R25 and R26, `[DRAFT]`):
 Built on 2027-01-01: choosing photos, reading them, checking each one before it is saved, refusing the same slip twice, and a warning when the books already hold that amount on that day. Not built: joining a slip to its statement row, so that the row gets the receiver's name.
 
 What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the bank account. In: the salary in the month it counts for (R27), and everything else that came in. Out: spending from the bank account, card payments and moves to own accounts, and savings and investment. Card purchases are left out, because the card payment already pays them.
+
+What the master wallet counts (R31, `[DRAFT]`): the same money as the cash flow (R29), over all months together. So it is money in minus money out of the bank account, starting from 0 at the first item. What was in the account before that is not in it.
 
 **Acceptance criteria for the first slice:**
 
@@ -137,7 +140,7 @@ What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the
 | R18 | A month without a charge, and no statement that covers it | "No statement", not "missed" |
 | R18 | A price that changes once | The date, the old price and the new price are shown |
 
-**Acceptance criteria for slips, salary, the days of a month, cash flow and the card label (R25 to R30):**
+**Acceptance criteria for slips, salary, the days of a month, cash flow, the card label and the master wallet (R25 to R31):**
 
 | ID | Given | Expect |
 |---|---|---|
@@ -155,6 +158,9 @@ What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the
 | R29 | A month without any bank movement | It is not in the plot, so it does not look like a month without spending |
 | R30 | One dinner on the card bill, one paid from the bank account at the same place | The overview gives the total of each, and lists the two apart; only the first says "Credit card" |
 | R30 | An expense typed by hand or read from a slip | No label: the app does not know how it was paid |
+| R31 | An expense of 300 baht is added, then changed to 100, then deleted | The balance goes down by 300, then is down by 100, then is back where it was |
+| R31 | A card purchase, and the payment of the card bill | Only the payment lowers the balance |
+| R31 | The wallets page | No field and no button that changes the balance by hand |
 
 **Acceptance criteria for chat, tools and budget (R19 to R24):**
 
@@ -297,3 +303,4 @@ What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the
 | 2027-01-01 | The decision on Qwen4 is now ADR-005, because two decisions had the number ADR-003. |
 | 2027-01-01 | Added R27, the month a salary counts for, and R28, the dates of a round. R25: photos are chosen on the iPhone. Added their acceptance criteria. |
 | 2027-01-01 | R8 changed by the owner: a month on the overview is the calendar month plus the card round that closes in it. Added R29, the cash flow plot, and R30, the credit card label. |
+| 2027-01-01 | Added R31: the balance of the master wallet follows from the items only. Refill, add and subtract are gone. |

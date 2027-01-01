@@ -33,7 +33,7 @@ def _total(rows) -> float:
     return round(sum(r["amount"] for r in rows), 2)
 
 
-def _load(conn) -> tuple[list, list, list, list]:
+def load(conn) -> tuple[list, list, list, list]:
     """All rows, each tagged with its month.
 
     A card line belongs to the statement that billed it, whatever its own date: an installment
@@ -185,7 +185,7 @@ def _salary(expenses: list, income: list, transfers: list, month: str) -> dict:
                          | {"for_month": i["round"]} for i in received]}
 
 
-def _cash_flow(expenses: list, income: list, transfers: list, upto: str) -> list[dict]:
+def cash_flow(expenses: list, income: list, transfers: list) -> list[dict]:
     """What entered and left the bank account in each month. Card purchases are left out: the card payment pays them."""
     months = defaultdict(lambda: dict.fromkeys(("salary", "other_in", "spent", "card", "saved"), 0.0))
     for i in income:
@@ -200,14 +200,14 @@ def _cash_flow(expenses: list, income: list, transfers: list, upto: str) -> list
             months[e["round"]]["saved" if e["spend_type"] == "Investment" else "spent"] += e["amount"]
     return [{"month": m, **{k: round(v, 2) for k, v in f.items()},
              "left": round(f["salary"] + f["other_in"] - f["spent"] - f["card"] - f["saved"], 2)}
-            for m, f in sorted(months.items()) if m <= upto][-HISTORY:]
+            for m, f in sorted(months.items())]
 
 
 @router.get("")
 def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
                  today: Optional[date] = None):
     with get_db() as conn:
-        expenses, income, transfers, statements = _load(conn)
+        expenses, income, transfers, statements = load(conn)
         labels = {r["key"]: r["label"] for r in conn.execute("SELECT * FROM installment_labels")}
     now = (today or date.today()).isoformat()[:7]
     billed = {s["period_end"][:7] for s in statements if s["doc_type"] == "credit_card"}
@@ -272,7 +272,7 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
         "pace": pace, "by_type": sorted(by_type, key=lambda t: -t["amount"]),
         "sources": sources, "previous_sources": previous_sources,
         "previous_missing": [s["doc_type"] for s in previous_sources if not s["covered_days"]],
-        "cash_flow": _cash_flow(expenses, income, transfers, month),
+        "cash_flow": [f for f in cash_flow(expenses, income, transfers) if f["month"] <= month][-HISTORY:],
         "bills": _bills(statements, expenses, transfers, month),
         "installments": _installments(expenses, statements, labels, month),
         "salary": _salary(expenses, income, transfers, month),
