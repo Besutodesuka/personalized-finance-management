@@ -25,7 +25,7 @@ Currency: **THB (฿)**.
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
 | **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category |
 | **Master Wallet** | A central balance you top up, then **refill** all wallet budgets from in one click |
-| **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses |
+| **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
 | **Budget** | Limit vs spent, daily average, per-wallet breakdown, today's spend, recent activity, daily chart. Passing a limit shows a notice and blocks nothing |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
@@ -225,10 +225,10 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 |-------|---------|
 | `wallets` | Budget envelopes — `name, budget, color, icon` |
 | `categories` | `name, wallet_id, spend_type, budget` (an optional monthly limit) |
-| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id` |
+| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id`, `slip_ref` |
 | `subscriptions` | `name, amount, billing_day, billing_cycle, renewal_date, wallet_id, active` |
 | `master_wallet` | Single-row central balance used to refill wallets |
-| `income` | Money in: `date, amount, description, source, statement_id` |
+| `income` | Money in: `date, amount, description, source, statement_id, for_month` (the month a salary counts for) |
 | `transfers` | Money that moved but was not spent: `purpose` is `own_account` / `card_payment` / `savings` / `investment` |
 | `statements` | Each uploaded statement: period, bill totals, check result and the rows read |
 | `payee_rules` | What you answered for a payee last time |
@@ -253,6 +253,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET/POST` | `/categories` · `PUT/DELETE /categories/{id}` | Manage categories |
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |
+| `POST` | `/expenses/slip` | Read a photo of a payment slip; saves nothing |
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
 | `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |

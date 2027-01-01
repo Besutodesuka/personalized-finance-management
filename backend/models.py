@@ -27,6 +27,10 @@ class Expense(BaseModel):
     type: Optional[Literal["planned", "unexpected"]] = None
 
 
+class NewExpense(Expense):
+    slip_ref: Optional[str] = Field(None, max_length=300)  # only when it is added, so an edit cannot lose it
+
+
 class Subscription(BaseModel):
     name: str
     amount: float
@@ -101,3 +105,4 @@ class Income(BaseModel):
     description: str
     source: str = "other"  # salary|transfer|refund|interest|investment|other
     wallet_id: Optional[str] = None
+    for_month: Optional[str] = Field(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")  # the month a salary counts for

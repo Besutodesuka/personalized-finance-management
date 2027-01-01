@@ -15,6 +15,9 @@ export BACKEND_URL=http://127.0.0.1:8010
 [ -d backend/.venv ] || python3 -m venv backend/.venv
 [ backend/.venv/installed -nt backend/requirements.txt ] || {
   backend/.venv/bin/pip install -q -r backend/requirements.txt && touch backend/.venv/installed; }
+if command -v swiftc >/dev/null && [ ! backend/.venv/read-slip -nt backend/read_slip.swift ]; then  # reads photos of slips
+  swiftc -O backend/read_slip.swift -o backend/.venv/read-slip || echo "Photos of slips cannot be read: see the error above." >&2
+fi
 [ -d frontend/node_modules ] || (cd frontend && npm ci)
 (cd frontend && npx next build)
 

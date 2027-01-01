@@ -48,7 +48,7 @@ def _load(conn) -> tuple[list, list, list, list]:
         rows = [dict(r) for r in rows]
         for r in rows:
             r["on_card"] = r["doc_type"] == "credit_card"
-            r["round"] = r["period_end"][:7] if r["on_card"] and r["period_end"] else round_of(r["date"])
+            r["round"] = r["period_end"][:7] if r["on_card"] and r["period_end"] else r.get("for_month") or round_of(r["date"])
         tagged.append(rows)
     statements = [dict(r) for r in conn.execute(
         "SELECT * FROM statements WHERE status='imported' AND period_end IS NOT NULL ORDER BY period_end")]
@@ -161,7 +161,8 @@ def _salary(expenses: list, income: list, transfers: list, month: str) -> dict:
     by_type = defaultdict(float)
     for e in spent:
         by_type[e["spend_type"]] += e["amount"]
-    salary = _total(i for i in income if i["round"] == month and i["source"] == "salary")
+    received = [i for i in income if i["round"] == month and i["source"] == "salary"]
+    salary = _total(received)
     items = {
         "parents": by_type["Parents"], "savings": moved["savings"],
         "investment": moved["investment"] + by_type["Investment"],
@@ -170,7 +171,9 @@ def _salary(expenses: list, income: list, transfers: list, month: str) -> dict:
     }
     if salary:
         items["left"] = salary - sum(items.values())
-    return {"income": salary, "items": [{"key": k, "amount": round(v, 2)} for k, v in items.items()]}
+    return {"income": salary, "items": [{"key": k, "amount": round(v, 2)} for k, v in items.items()],
+            "received": [{k: i[k] for k in ("id", "date", "amount", "description", "source", "wallet_id")}
+                         | {"for_month": i["round"]} for i in received]}
 
 
 @router.get("")
@@ -192,7 +195,7 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
     mine = [e for e in expenses if e["round"] == month]
     before = [e for e in expenses if e["round"] == previous]
     dated = [_day(start, r["date"]) for rows in (expenses, income, transfers) for r in rows
-             if r["round"] == month and not r["on_card"]]
+             if round_of(r["date"]) == month and not r["on_card"]]
     through = min(days, max([0, *dated, *(s["last_day"] for s in sources)]))
 
     # Like for like: an unfinished round is compared with the same days of the previous one.

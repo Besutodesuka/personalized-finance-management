@@ -1,17 +1,20 @@
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
+import slips
 import statement_ai
 import statement_parser
 from ai_provider import AIError
-from db import get_db, insert, new_id, row_to_dict, update
-from models import Expense
+from db import get_db, insert, new_id, row_to_dict, sql, update
+from models import Expense, NewExpense
 from payees import apply_remembered, expense_key, remember
 from routers.statements import FALLBACK_CATEGORY
 
 router = APIRouter(prefix="/api/expenses", tags=["expenses"])
+
+MAX_PHOTO_BYTES = 20 * 1024 * 1024
 
 # Only expenses without a category, which includes those whose category was deleted. The last value is FALLBACK_CATEGORY.
 UNSORTED = ("SELECT * FROM expenses WHERE COALESCE(line_type, '') NOT IN ('interest', 'fee') AND category_id NOT IN "
@@ -61,10 +64,38 @@ def get_expenses(month: Optional[str] = None, wallet_id: Optional[str] = None):
         return [row_to_dict(r) for r in conn.execute(query, params)]
 
 
+def refuse_known_slip(conn, slip_ref: Optional[str], day: Optional[str]) -> None:
+    """The day counts too, because some bills print the customer's number as the reference, every month."""
+    saved = conn.execute("SELECT description FROM expenses WHERE slip_ref=? AND date=?", (slip_ref, day)).fetchone()
+    if saved:
+        raise HTTPException(409, f"This slip is already in your expenses: {saved['description']}")
+
+
+@router.post("/slip")
+def read_slip(file: UploadFile = File(...)):
+    """Read a photo of a payment slip. Nothing is saved: the owner checks the result first."""
+    raw = file.file.read(MAX_PHOTO_BYTES + 1)
+    if len(raw) > MAX_PHOTO_BYTES:
+        raise HTTPException(400, "Photo too large (max 20 MB)")
+    try:
+        slip = slips.parse(slips.recognize(raw))
+    except slips.NoReader as e:
+        raise HTTPException(503, str(e)) from e
+    except slips.SlipError as e:
+        raise HTTPException(400, str(e)) from e
+    with get_db() as conn:
+        refuse_known_slip(conn, slip["slip_ref"], slip["date"])
+        already = [r["description"] for table in ("expenses", "transfers") for r in conn.execute(
+            sql("SELECT description FROM {table} WHERE date=? AND round(amount, 2)=?", table=table),
+            (slip["date"], slip["amount"]))]
+    return slip | {"already": already}
+
+
 @router.post("")
-def create_expense(expense: Expense):
+def create_expense(expense: NewExpense):
     item = {"id": new_id(), **expense.model_dump()}
     with get_db() as conn:
+        refuse_known_slip(conn, item.get("slip_ref"), item["date"])
         insert(conn, "expenses", item)
     return item
 

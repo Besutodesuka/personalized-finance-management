@@ -122,7 +122,8 @@ def init_db():
                 line_type TEXT,              -- purchase|installment|refund|interest|fee
                 installment_no INTEGER,
                 installment_total INTEGER,
-                subscription_id TEXT         -- NULL = not a subscription charge
+                subscription_id TEXT,        -- NULL = not a subscription charge
+                slip_ref TEXT                -- the code of the payment slip it was read from
             );
             CREATE TABLE IF NOT EXISTS income (
                 id TEXT PRIMARY KEY,
@@ -131,7 +132,8 @@ def init_db():
                 description TEXT NOT NULL,
                 source TEXT DEFAULT 'other',   -- salary|transfer|refund|interest|investment|other
                 wallet_id TEXT,                -- nullable: income need not land in a wallet
-                statement_id TEXT
+                statement_id TEXT,
+                for_month TEXT                 -- the month a salary counts for; NULL = the round of its date
             );
             CREATE INDEX IF NOT EXISTS idx_income_date ON income (date);
             CREATE TABLE IF NOT EXISTS transfers (  -- money that moved but was not spent
@@ -307,9 +309,9 @@ def migrate_schema():
 
         add_columns("expenses", {"statement_id": "TEXT", "line_type": "TEXT",
                                  "installment_no": "INTEGER", "installment_total": "INTEGER",
-                                 "subscription_id": "TEXT"})
+                                 "subscription_id": "TEXT", "slip_ref": "TEXT"})
         add_columns("subscriptions", {"payee_key": "TEXT"})
-        add_columns("income", {"statement_id": "TEXT"})
+        add_columns("income", {"statement_id": "TEXT", "for_month": "TEXT"})
         # Only when the column is new, so a category the owner deletes stays deleted.
         if add_columns("categories", {"spend_type": "TEXT"}):
             for name, spend_type in SPEND_TYPES.items():

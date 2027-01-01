@@ -144,6 +144,9 @@ export default function StatementsPage() {
         <div className="form-group sm:col-span-2">
           <label htmlFor="file" className="form-label">PDF from the bank app</label>
           <input id="file" name="file" type="file" accept="application/pdf,.pdf" required className="form-input" />
+          <p className="mt-1 text-xs text-gray-600">
+            Only a PDF works here. For a photo of a payment slip, use “Add from photos” on <Link href="/expenses" className="underline">Expenses</Link>.
+          </p>
         </div>
         <div className="form-group">
           <label htmlFor="password" className="form-label">PDF password, if it has one</label>

@@ -200,7 +200,7 @@ def list_income_and_transfers(month: Optional[Month] = None) -> dict:
     came = income.get_income(month, None)
     return {"summary": f"Looked at {_count(came, 'income')} and {_count(moved, 'transfer')}",
             "income_count": len(came), "transfer_count": len(moved),
-            "income": [_short(i, "id", "date", "description", "amount", "source") for i in came[:SHOWN]],
+            "income": [_short(i, "id", "date", "description", "amount", "source", "for_month") for i in came[:SHOWN]],
             "transfers": [_short(t, "id", "date", "description", "amount", "direction", "purpose") for t in moved[:SHOWN]]}
 
 
@@ -324,20 +324,23 @@ Source = Literal["salary", "transfer", "refund", "interest", "investment", "othe
 
 
 @writes
-def add_income(amount: Baht, description: str, source: Source = "other", date: Optional[Date] = None) -> dict:
-    """Save money the owner received. Without a date: today."""
-    saved = income.create_income(Income(date=_iso(date or Date.today()), amount=amount, description=description, source=source))
+def add_income(amount: Baht, description: str, source: Source = "other", date: Optional[Date] = None,
+               for_month: Optional[Month] = None) -> dict:
+    """Save money the owner received. Without a date: today. for_month: the month a salary counts for, when it is not the usual one."""
+    saved = income.create_income(Income(date=_iso(date or Date.today()), amount=amount, description=description,
+                                        source=source, for_month=for_month))
     return {"summary": f"Added income {saved['description']}, {_baht(amount)}, {saved['date']}"}
 
 
 @writes
 def edit_income(income_id: Id, amount: Optional[Baht] = None, description: Optional[str] = None,
-                source: Optional[Source] = None, date: Optional[Date] = None) -> dict:
-    """Correct one saved income. Give only what changes."""
+                source: Optional[Source] = None, date: Optional[Date] = None,
+                for_month: Optional[Month] = None) -> dict:
+    """Correct one saved income. Give only what changes. for_month: the month a salary counts for; its date stays."""
     with get_db() as conn:
         old = _row(conn, "income", income_id)
     new = income.update_income(old["id"], Income(**old | _given(
-        amount=amount, description=description, source=source, date=_iso(date))))
+        amount=amount, description=description, source=source, date=_iso(date), for_month=for_month)))
     return {"summary": f"Changed income {new['description']}, {_baht(new['amount'])}, {new['date']}"}
 
 
