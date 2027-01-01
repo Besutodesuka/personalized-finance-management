@@ -147,23 +147,24 @@ def find_expenses(month: Optional[Month] = None, text: Optional[str] = None,
     with get_db() as conn:
         names = {r["id"]: r["name"] for r in conn.execute("SELECT * FROM categories")}
         only = _named(conn, "categories", category_name)["id"] if category_name else None
-    found = [e | {"category": names.get(e["category_id"], "Uncategorized"), "tag": e["type"]}
+    found = [e | {"category": names.get(e["category_id"], "Uncategorized"), "tag": e["type"],
+                  "paid_by": "credit card" if e["on_card"] else None}
              for e in expenses.get_expenses(month, None)
              if norm(text) in norm(e["description"]) and only in (None, e["category_id"])]
     found.sort(key=lambda e: e["date"], reverse=True)
     total = round(sum(e["amount"] for e in found), 2)
     return {"summary": f"Found {_count(found, 'expense')}, {_baht(total)}", "count": len(found), "total": total,
             **figures([_short(e, "id", "date", "description", "amount", "category") for e in found]),
-            "expenses": [_short(e, "id", "date", "description", "amount", "category", "tag") for e in found[:SHOWN]]}
+            "expenses": [_short(e, "id", "date", "description", "amount", "category", "tag", "paid_by") for e in found[:SHOWN]]}
 
 
 @reads
 def round_summary(month: Optional[Month] = None) -> dict:
-    """One card round (the 19th to the 18th, named after the month it ends in): spending against the round before, by type, the card bill, installments and where the salary went. Without a month: the newest closed round."""
+    """One month as the overview shows it: the calendar month for the bank account, plus the card round that closes in it (the 19th to the 18th). Spending against the month before, by type, cash flow of the last months, the card bill, installments and where the salary went. Without a month: the newest one with a card bill, or with data."""
     o = overview.get_overview(month, None)
     bill = next((b for b in o["bills"] if b["round"] == o["round"]), None)
-    return {"summary": f"Looked at the round {o['round']}: {_baht(o['spent'])} spent",
-            **{k: o[k] for k in ("round", "start", "end", "is_open", "spent", "previous_spent", "previous_same_day", "salary")},
+    return {"summary": f"Looked at {o['round']}: {_baht(o['spent'])} spent",
+            **{k: o[k] for k in ("round", "start", "end", "is_open", "spent", "previous_spent", "previous_same_day", "cash_flow", "salary")},
             "by_type": [{k: t[k] for k in ("type", "amount", "previous")} for t in o["by_type"]], "card_bill": bill,
             "installments": [{k: i[k] for k in ("label", "monthly", "remaining_months", "remaining_amount", "ends", "status")}
                              for i in o["installments"]]}

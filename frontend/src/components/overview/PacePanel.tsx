@@ -24,31 +24,31 @@ export default function PacePanel({ data: d }: { data: Overview }) {
     <section className="card">
       <h2 className="text-lg font-semibold">
         {!hasPrevious
-          ? `Spending day by day through the round`
+          ? 'Spending day by day through the month'
           : Math.abs(diff) < 1
-            ? 'You are spending at the same pace as the last round'
-            : `By day ${d.through_day} you had spent ${baht(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than last round`}
+            ? 'You are spending at the same pace as last month'
+            : `By day ${d.through_day} you had spent ${baht(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than last month`}
       </h2>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
         <span className="flex items-center gap-2">
-          <span className="h-0.5 w-5" style={{ background: NOW }} /> This round: {baht(d.spent)}
+          <span className="h-0.5 w-5" style={{ background: NOW }} /> This month: {baht(d.spent)}
         </span>
         {hasPrevious && (
           <span className="flex items-center gap-2">
-            <span className="h-0.5 w-5" style={{ background: BEFORE }} /> Last round: {baht(d.previous_same_day)}
+            <span className="h-0.5 w-5" style={{ background: BEFORE }} /> Last month: {baht(d.previous_same_day)}
             {d.through_day < d.days && ` by the same day, ${baht(d.previous_spent)} in all`}
           </span>
         )}
       </div>
       <div className="mt-3 h-56">
         <Line
-          aria-label="Running total of spending by day of the round, this round against the last one"
+          aria-label="Running total of spending by day of the month, this month against the last one"
           data={{
             labels: d.pace.map((p) => p.day),
             datasets: [
-              { label: 'This round', data: d.pace.map((p) => p.current), borderColor: NOW, backgroundColor: NOW,
+              { label: 'This month', data: d.pace.map((p) => p.current), borderColor: NOW, backgroundColor: NOW,
                 borderWidth: 2, pointRadius: endDot(d.through_day - 1), pointHoverRadius: 5, pointBorderColor: '#fff', pointBorderWidth: 2 },
-              ...(hasPrevious ? [{ label: 'Last round', data: d.pace.map((p) => p.previous), borderColor: BEFORE,
+              ...(hasPrevious ? [{ label: 'Last month', data: d.pace.map((p) => p.previous), borderColor: BEFORE,
                 backgroundColor: BEFORE, borderWidth: 2, pointRadius: endDot(lastBefore), pointHoverRadius: 5,
                 pointBorderColor: '#fff', pointBorderWidth: 2 }] : []),
             ],
@@ -64,7 +64,7 @@ export default function PacePanel({ data: d }: { data: Overview }) {
               } },
             },
             scales: {
-              x: { grid: { display: false }, border: { color: '#d9d9d9' }, title: { display: true, text: 'Day of the round' },
+              x: { grid: { display: false }, border: { color: '#d9d9d9' }, title: { display: true, text: 'Day of the month' },
                    ticks: { maxTicksLimit: 8, maxRotation: 0 } },
               y: { beginAtZero: true, border: { display: false }, grid: { color: '#ececec' },
                    ticks: { maxTicksLimit: 5, callback: (v) => (Number(v) >= 1000 ? `${fmt(Number(v) / 1000)}K` : v) } },
@@ -72,6 +72,9 @@ export default function PacePanel({ data: d }: { data: Overview }) {
           }}
         />
       </div>
+      {d.sources.some((s) => s.doc_type === 'credit_card' && s.covered_days > 0) && (
+        <p className="mt-2 text-xs text-gray-600">Card purchases from {shortDate(d.card_start)} until the month began stand on day 1.</p>
+      )}
     </section>
   )
 }

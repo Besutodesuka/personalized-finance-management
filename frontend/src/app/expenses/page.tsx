@@ -5,6 +5,7 @@ import { Expense, Wallet, Category, Dashboard, Slip, SuggestionList } from '@/li
 import { fmt, monthName, today } from '@/lib/utils'
 import { useScreen } from '@/lib/screen'
 import CategorySuggestions from '@/components/CategorySuggestions'
+import CardTag from '@/components/CardTag'
 import ExpenseForm, { TAGS } from '@/components/ExpenseForm'
 import LimitNotice from '@/components/LimitNotice'
 import WalletTag from '@/components/WalletTag'
@@ -96,6 +97,7 @@ export default function ExpensesPage() {
       category: categories.find((c) => c.id === e.category_id)?.name ?? null,
       wallet: wallets.find((w) => w.id === e.wallet_id)?.name ?? null,
       ...(e.type && { tag: e.type }),
+      ...(e.on_card && { paid_by: 'credit card' }),
     })),
   }, () => load(month))
 
@@ -157,6 +159,7 @@ export default function ExpensesPage() {
                   <td className="wide-only py-3 pr-4 whitespace-nowrap">{e.date}</td>
                   <td className="py-3 pr-4 [overflow-wrap:anywhere]">
                     {e.description}
+                    {e.on_card && <CardTag />}
                     {e.subscription_id && <span className="type-tag ml-1.5 whitespace-nowrap bg-amber-50 text-amber-800">subscription</span>}
                     <div className="narrow-only mt-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
                       <span className="whitespace-nowrap">{e.date}</span>

@@ -4,6 +4,7 @@ from typing import Optional
 from fastapi import APIRouter
 
 from db import get_db, row_to_dict
+from routers.expenses import get_expenses
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -13,11 +14,9 @@ def get_dashboard(month: Optional[str] = None):
     if not month:
         month = datetime.now().strftime("%Y-%m")
 
+    expenses = get_expenses(month)
     with get_db() as conn:
         wallets = [row_to_dict(r) for r in conn.execute("SELECT * FROM wallets")]
-        expenses = [row_to_dict(r) for r in conn.execute(
-            "SELECT * FROM expenses WHERE date LIKE ?", (f"{month}%",)
-        )]
         subscriptions = [row_to_dict(r) for r in conn.execute("SELECT * FROM subscriptions")]
         categories = conn.execute("SELECT * FROM categories").fetchall()
 

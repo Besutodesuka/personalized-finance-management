@@ -52,7 +52,8 @@ def _real_categories(conn) -> list[dict]:
 
 @router.get("")
 def get_expenses(month: Optional[str] = None, wallet_id: Optional[str] = None):
-    query = "SELECT * FROM expenses WHERE 1=1"
+    query = ("SELECT *, statement_id IN (SELECT id FROM statements WHERE doc_type='credit_card') AS on_card "
+             "FROM expenses WHERE 1=1")
     params: list = []
     if month:
         query += " AND date LIKE ?"
@@ -61,7 +62,7 @@ def get_expenses(month: Optional[str] = None, wallet_id: Optional[str] = None):
         query += " AND wallet_id=?"
         params.append(wallet_id)
     with get_db() as conn:
-        return [row_to_dict(r) for r in conn.execute(query, params)]
+        return [row_to_dict(r) | {"on_card": bool(r["on_card"])} for r in conn.execute(query, params)]
 
 
 def refuse_known_slip(conn, slip_ref: Optional[str], day: Optional[str]) -> None:

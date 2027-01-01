@@ -25,6 +25,8 @@ export interface Expense {
   /** Optional tag; null = none. */
   type: 'planned' | 'unexpected' | null
   subscription_id?: string | null
+  /** It comes from a credit card bill. */
+  on_card?: boolean
 }
 
 export interface CategorySuggestion {
@@ -276,7 +278,7 @@ export interface TypeSpend {
   type: string
   amount: number
   previous: number
-  top: { description: string; amount: number }[]
+  top: { description: string; on_card: boolean; amount: number }[]
 }
 
 export interface PacePoint {
@@ -285,15 +287,32 @@ export interface PacePoint {
   previous: number | null
 }
 
+/** What entered and left the bank account in one month. */
+export interface CashFlow {
+  month: string
+  salary: number
+  other_in: number
+  spent: number
+  card: number
+  saved: number
+  left: number
+}
+
 export interface Overview {
+  /** The month, 'YYYY-MM'. */
   round: string
   start: string
   end: string
+  /** The card round that closes in this month. */
+  card_start: string
+  card_end: string
   days: number
   through_day: number
   is_open: boolean
   rounds: string[]
   spent: number
+  /** The part of `spent` that comes from the card bill. */
+  spent_on_card: number
   previous_spent: number
   previous_same_day: number
   pace: PacePoint[]
@@ -301,6 +320,7 @@ export interface Overview {
   sources: Source[]
   previous_sources: Source[]
   previous_missing: string[]
+  cash_flow: CashFlow[]
   bills: Bill[]
   installments: Installment[]
   salary: { income: number; items: { key: string; amount: number }[]; received: Income[] }

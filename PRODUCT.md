@@ -68,7 +68,7 @@ Outcome and constraints only, no design.
 | R5 | See spending by type: food, entertainment, gifts, investment, health, self-care. | `[CONFIRMED]` | Owner, 2026-12-27 |
 | R6 | Work without any bank API, from what the owner already receives: slips, SMS and statements. A transaction seen in two sources counts once. | `[CONFIRMED]` | Owner, 2026-12-27 |
 | R7 | See how the salary was split: parents, emergency fund, investment, card, and the rest. | `[DRAFT]` | From the owner's description, 2026-12-27 |
-| R8 | "A month" is a card round: the day after last month's cut-off to this month's cut-off (about the 18th). It is named after the month it ends in. | `[CONFIRMED]` | Owner, 2026-12-27 |
+| R8 | On the overview, a month is the calendar month for the bank account and for expenses typed by hand, together with the credit card round that closes in that month (the 19th of the month before to the 18th). | `[CONFIRMED]` replaces the rule of 2026-12-27, where the whole month was a card round | Owner, 2027-01-01 |
 | R9 | Upload the statement PDFs exported from the bank apps (Krungthai account, Bangkok Bank credit card) and have the app read them and update the expenses. | `[CONFIRMED]` | Owner, 2026-12-27 |
 | R10 | The AI that processes a PDF is a selectable provider. Claude, called through the Claude Code CLI, is the default. A local model stays available as an option. | `[CONFIRMED]` | Owner, 2026-12-27 |
 | R11 | For each card round, see: carried over from last round, new purchases, installments, interest and fees, whether it was paid in full, and which installments are finished. | `[CONFIRMED]` | Owner, 2026-12-27 |
@@ -88,7 +88,9 @@ Outcome and constraints only, no design.
 | R25 | Upload payment slips from the mobile banking app as pictures, one or several at once, chosen from the photos on the iPhone. Each slip is an expense of its own; no statement is needed. | `[CONFIRMED]` choosing photos on the iPhone; `[DRAFT]` the details below | Owner, 2026-12-31 and 2027-01-01 |
 | R26 | A slip and the statement row of the same payment count once, whichever comes first. The slip adds what the statement lacks: the name of the receiver, the time and the note. | `[DRAFT]` follows from R6; the way of linking below is not confirmed | Owner, 2026-12-31 |
 | R27 | The owner chooses the month a salary counts for. A salary that arrives at the end of a month counts for the next one, unless the owner says otherwise. | `[CONFIRMED]` | Owner, 2027-01-01 |
-| R28 | The overview shows the first and last day of a round, not only the name of a month, because "January" also holds the days from 19 December. | `[DRAFT]` follows from a question of the owner | Owner, 2027-01-01 |
+| R28 | The overview says which days it counts: the days of the calendar month, and the days of the card round. | `[DRAFT]` follows from R8 | Owner, 2027-01-01 |
+| R29 | A plot of the cash flow: money in against money out for each month. | `[CONFIRMED]` the plot; `[DRAFT]` what counts as in and out, below | Owner, 2027-01-01 |
+| R30 | An expense that comes from a credit card bill is labelled as such, in the overview and wherever single expenses are listed. | `[CONFIRMED]` | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -102,14 +104,16 @@ How slips would work (R25 and R26, `[DRAFT]`):
 
 Built on 2027-01-01: choosing photos, reading them, checking each one before it is saved, refusing the same slip twice, and a warning when the books already hold that amount on that day. Not built: joining a slip to its statement row, so that the row gets the receiver's name.
 
+What the cash flow counts (R29, `[DRAFT]`): only money that enters or leaves the bank account. In: the salary in the month it counts for (R27), and everything else that came in. Out: spending from the bank account, card payments and moves to own accounts, and savings and investment. Card purchases are left out, because the card payment already pays them.
+
 **Acceptance criteria for the first slice:**
 
 | ID | Given | Expect |
 |---|---|---|
-| R2 | A Krungthai transfer to the owner's Bangkok Bank account | It is stored as a transfer and does not change the round's spending |
+| R2 | A Krungthai transfer to the owner's Bangkok Bank account | It is stored as a transfer and does not change the month's spending |
 | R6 | The same PDF uploaded twice, or two statements that overlap | The second PDF is refused; overlapping rows arrive marked as duplicates and unticked. Two real, identical purchases on one day both count |
-| R8 | Purchases dated 18 Dec and 19 Dec | They fall in the December and January rounds |
-| R8 | A card line billed in the statement closing 18 Dec, dated earlier | It belongs to the December round |
+| R8 | Bank purchases dated 1, 19 and 31 December | All are in December |
+| R8 | Card purchases of 19 November and 18 December, billed on 18 December, and one of 19 December | The first two are in December, the last one in January |
 | R6 | The same card month exported again as a different file | It is refused, so the bill is not counted twice |
 | R11 | An installment printed with its original purchase date every month | Each month counts; it is not taken for a duplicate |
 | R12 | Only one of the two statements was uploaded | The overview says which one is missing |
@@ -123,7 +127,8 @@ Built on 2027-01-01: choosing photos, reading them, checking each one before it 
 | R11 | A 12,000 baht bill, and 12,000 baht of payments on the next statement | "Paid in full" |
 | R11 | A 12,000 baht bill, and 5,000 baht of payments on the next statement | "Partly paid", 7,000 baht carried over |
 | R11 | An installment line numbered 10 of 10 | Shown as finished |
-| R12 | A round whose data stops on day 12 | It is compared with the previous round's first 12 days, not the whole round |
+| R12 | A month whose data stops on day 12 | It is compared with the first 12 days of the month before, not the whole month |
+| R12 | A card purchase of 25 November on the December bill | It stands on day 1 of December in the day-by-day plot, and the page says so |
 | R2 | A saved expense that was a move to the owner's own account | In the review it can become a transfer; it leaves spending and stays in the books |
 | R9 | A savings account statement uploaded as a credit card | It is read as a bank account, not as a card with purchases |
 | R17 | Suggestions are shown and the page is closed | Nothing changed |
@@ -132,7 +137,7 @@ Built on 2027-01-01: choosing photos, reading them, checking each one before it 
 | R18 | A month without a charge, and no statement that covers it | "No statement", not "missed" |
 | R18 | A price that changes once | The date, the old price and the new price are shown |
 
-**Acceptance criteria for slips, salary and round dates (R25 to R28):**
+**Acceptance criteria for slips, salary, the days of a month, cash flow and the card label (R25 to R30):**
 
 | ID | Given | Expect |
 |---|---|---|
@@ -144,8 +149,12 @@ Built on 2027-01-01: choosing photos, reading them, checking each one before it 
 | R26 | A slip for a payment that is already in the books from a statement | The form names that row, and the owner decides |
 | R26 | The statement arrives after its slip was saved | The row is marked as a duplicate and is not ticked |
 | R27 | A salary received on 31 December 2026 | It counts for January 2027 |
-| R27 | The owner picks December 2026 for that salary | It leaves the January round and counts in the December round; its date stays 31 December |
-| R28 | The January 2027 round, seen on 1 January | The page says 19 Dec to 18 Jan before it says January |
+| R27 | The owner picks December 2026 for that salary | It leaves January and counts in December; its date stays 31 December |
+| R28 | December 2026 is open | The page says 1 to 31 Dec for the bank, and 19 Nov to 18 Dec for the card |
+| R29 | A salary, a card purchase, and the payment of the card bill | The salary is money in, the payment is money out, and the purchase is in neither |
+| R29 | A month without any bank movement | It is not in the plot, so it does not look like a month without spending |
+| R30 | One dinner on the card bill, one paid from the bank account at the same place | The overview gives the total of each, and lists the two apart; only the first says "Credit card" |
+| R30 | An expense typed by hand or read from a slip | No label: the app does not know how it was paid |
 
 **Acceptance criteria for chat, tools and budget (R19 to R24):**
 
@@ -287,3 +296,4 @@ Built on 2027-01-01: choosing photos, reading them, checking each one before it 
 | 2026-12-31 | R17: payments to one receiver can be given separate categories, as the owner asked during the release test. |
 | 2027-01-01 | The decision on Qwen4 is now ADR-005, because two decisions had the number ADR-003. |
 | 2027-01-01 | Added R27, the month a salary counts for, and R28, the dates of a round. R25: photos are chosen on the iPhone. Added their acceptance criteria. |
+| 2027-01-01 | R8 changed by the owner: a month on the overview is the calendar month plus the card round that closes in it. Added R29, the cash flow plot, and R30, the credit card label. |
