@@ -21,6 +21,19 @@ def parse(text: str) -> list[dict]:
     return found
 
 
+def unread(texts: list[str]) -> list[str]:
+    """Messages about the card whose form `parse` does not know."""
+    return [t for t in texts if not PURCHASE.search(t)]
+
+
+def form(text: str) -> str:
+    """How a message is built, for the log: no digit, no name. Only the code of a currency behind a number stays."""
+    about, at, rest = text.partition("@")
+    rest = re.sub(r"(?<=\d)(\s*[A-Z]{3})\b|[A-Za-z]", lambda m: m[1] or "A", rest)
+    rest = re.sub(r"(?<!\d)(?<!\d )[ก-๛]", "ก", rest)
+    return re.sub(r"(A|ก)\1+", r"\1", re.sub(r"\d+", "9", about + at + rest))
+
+
 def older(conn) -> list[dict]:
     """Purchases from before the first statement, shaped like saved expenses. A card bill takes the place of its round."""
     billed = {r["period_end"][:7] for r in conn.execute(

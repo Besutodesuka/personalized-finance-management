@@ -246,3 +246,15 @@ def test_r35_an_ai_cannot_press_the_button():
     import tools
     names = [t.name for t in asyncio.run(tools.mcp.list_tools())]
     assert names and not [n for n in names if "reader" in n or "message" in n or "connect" in n]
+
+
+def test_r35_says_how_many_card_messages_it_could_not_read(client):
+    """A purchase that is dropped in silence would make the amount to pay too low."""
+    send(client, LUNCH, TRAIN.replace("25.00", "0.00"), "ท่านใช้บัตร X-1234@SOME SHOP 20.00USD 20/12/26 12:19 น.")
+    reader = client.get("/api/card-reader").json()
+    assert (reader["purchases"], reader["unread"]) == (1, 1)
+
+
+def test_r35_the_log_shows_the_form_of_such_a_message_and_nothing_private():
+    from card_messages import form
+    assert form("ใช้บัตร X-1234@ร้าน Some Shop 20.00USD 20/12/26 12:19") == "ใช้บัตร X-9@ก A A 9.9USD 9/9/9 9:9"

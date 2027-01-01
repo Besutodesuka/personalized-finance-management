@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 
 import card_reader
 import statement_parser
-from card_messages import parse
+from card_messages import form, parse, unread
 from db import get_db, insert, new_id, row_to_dict, update
 from payees import apply_remembered, payee_key
 from rounds import round_of
@@ -67,7 +67,7 @@ def add_purchases(conn, text: str) -> int:
 @router.get("")
 def get_reader():
     with get_db() as conn:
-        row = conn.execute("SELECT state, read_at, messages, purchases, added FROM card_reader").fetchone()
+        row = conn.execute("SELECT state, read_at, messages, purchases, added, unread FROM card_reader").fetchone()
     return {"available": card_reader.AVAILABLE, "state": "off"} | (row_to_dict(row) if row else {})
 
 
@@ -86,8 +86,12 @@ def check():
         with get_db() as conn:
             if found["state"] == "ok":
                 text = "\n".join(found["purchases"])
+                strange = unread(found["purchases"])
+                if strange:
+                    logging.warning("%d card messages have a form that is not known: %s", len(strange), sorted(set(map(form, strange)))[:5])
                 now |= {"read_at": datetime.now().isoformat(timespec="seconds"), "messages": found["messages"],
-                        "purchases": len(parse(text)), "added": add_purchases(conn, text)}
+                        "purchases": len(parse(text)), "added": add_purchases(conn, text),
+                        "unread": len(strange)}
             update(conn, "card_reader", 1, now)
         return get_reader()
 
