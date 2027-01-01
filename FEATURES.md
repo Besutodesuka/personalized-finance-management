@@ -344,13 +344,13 @@ CREATE TABLE usage_log (id TEXT PRIMARY KEY, ref_type TEXT, ref_id TEXT, date TE
 | **📷 Receipt OCR + e-Receipt capture** | Snap a receipt → auto-fill amount/merchant/date; store e-Tax invoices for the Easy-E-Receipt deduction (#2). Cuts entry friction to ~zero. | M |
 | **🏦 Bank / PromptPay statement import** | Import SCB / K-Bank / KTB / BBL CSV (or email/SMS parse) → auto-categorized transactions. The biggest data-entry time-saver for a Thai user. | L |
 | **💰 Net Worth & Cashflow Forecast** | Assets − liabilities over time + month-end projection ("at this burn you'll be ฿3,200 over"). Turns the tracker forward-looking. | M |
-| **🎯 Financial Goals & Emergency Fund** | "6 months expenses = ฿180k, you're 64% there." Auto-allocate a slice of each refill toward goals. | M |
+| **🎯 Financial Goals & Emergency Fund** | "6 months expenses = ฿180k, you're 64% there." Auto-allocate a slice of each salary toward goals. | M |
 | **🔍 Subscription Audit** | Detect unused / duplicate subs and **price-hike** changes ("Netflix +฿70"). Recovers silent money leaks. | S |
 | **🏧 Debt & Loan Tracker** | Amortization for car/condo/personal loans; **snowball vs avalanche** payoff planner; interest paid to date. | M |
 | **📅 Bill Calendar** | All recurring outflows (subs, insurance, cards, loans) on one calendar with due-date reminders. | S |
 | **👥 Shared / Household Budget + Bill Split** | Split rent/dining/trips with partner or friends; settle-up balances. Needs multi-user. | L |
 | **📱 PWA / Mobile + Offline** | Installable phone app, quick-add widget, offline queue. Where on-the-go logging actually happens. | M |
-| **🪙 Recurring Income & Payday Auto-Refill** | Model salary/side income; on payday, auto-run the master-wallet refill and goal allocations. | S |
+| **🪙 Recurring Income** | Model salary/side income; on payday, add it as income and set money aside for goals. | S |
 | **🧾 Warranty & Big-Purchase Tracker** | Track electronics/appliance warranties + receipts; reminders before expiry. | S |
 
 ---
@@ -393,7 +393,7 @@ Several Tier-1 features share infrastructure — build these once:
 
 | Foundation | Needed by | Notes |
 |------------|-----------|-------|
-| **Background scheduler** | Alerts, DCA, renewals, payday refill | APScheduler in-process, or a `cron` compose service calling internal endpoints. |
+| **Background scheduler** | Alerts, DCA, renewals, payday | APScheduler in-process, or a `cron` compose service calling internal endpoints. |
 | **File storage** | Insurance docs, receipts (OCR) | Local `data/files/` volume + path column; keep it self-hosted. |
 | **Price + FX fetcher** | Portfolio, Trips, multi-currency | One cached fetcher service; opt-in, offline-safe (last-known-rate fallback). |
 | **Versioned settings store** | Tax rules, reward rules, caps | `(year, key) → value` tables so yearly rule changes never touch code. |

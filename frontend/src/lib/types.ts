@@ -122,14 +122,12 @@ export interface InsuranceClaim {
 }
 
 export interface MasterWallet {
+  salary: number
+  other_in: number
+  spent: number
+  card: number
+  saved: number
   balance: number
-}
-
-export interface RefillResult {
-  ok: boolean
-  deducted: number
-  new_balance: number
-  distributions: { wallet: string; amount: number }[]
 }
 
 export interface WalletBreakdown {

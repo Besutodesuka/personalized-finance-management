@@ -324,7 +324,7 @@ def import_statement(statement_id: str, review: Review):
         _mark_duplicates(conn, rows)
         by_index = {r["index"]: r for r in rows}
         categories = {r["id"]: row_to_dict(r) for r in conn.execute("SELECT * FROM categories")}
-        counts, skipped, income_total = Counter(), 0, 0.0
+        counts, skipped = Counter(), 0
 
         for choice in review.rows:
             row = by_index.get(choice.index)
@@ -357,7 +357,6 @@ def import_statement(statement_id: str, review: Review):
                 insert(conn, "transfers", base | {"direction": row["direction"], "purpose": row["purpose"]})
             elif row["kind"] == "income":
                 insert(conn, "income", base | {"source": row["source"]})
-                income_total += row["amount"]
             else:
                 category = categories.get(row["category_id"]) or fallback_category(conn)
                 may_repeat = row["direction"] == "debit" and row["line_type"] in (None, "purchase")
@@ -369,7 +368,6 @@ def import_statement(statement_id: str, review: Review):
                     "installment_total": row["installment_total"],
                     "subscription_id": matching_subscription(conn, payee_key(row), row["date"], row["amount"])
                     if may_repeat else None})
-        conn.execute("UPDATE master_wallet SET balance=balance+? WHERE id=1", (round(income_total, 2),))
         update(conn, "statements", statement_id, {"rows_json": json.dumps(rows, ensure_ascii=False)})
     _originals.pop(statement_id, None)
     return {"ok": True, "expenses": counts["expense"], "income": counts["income"], "transfers": counts["transfer"],
@@ -382,8 +380,6 @@ def delete_statement(statement_id: str):
     with get_db() as conn:
         if _find(conn, statement_id)["status"] == "processing":
             raise HTTPException(409, "This file is still being read")
-        conn.execute("UPDATE master_wallet SET balance=balance-"
-                     "(SELECT COALESCE(SUM(amount), 0) FROM income WHERE statement_id=?) WHERE id=1", (statement_id,))
         for table in ("expenses", "income", "transfers"):
             conn.execute(sql("DELETE FROM {table} WHERE statement_id=?", table=table), (statement_id,))
         conn.execute("DELETE FROM statements WHERE id=?", (statement_id,))

@@ -24,7 +24,7 @@ Currency: **THB (฿)**.
 | **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
 | **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category |
-| **Master Wallet** | A central balance you top up, then **refill** all wallet budgets from in one click |
+| **Master Wallet** | Money in minus money out of every item in the app. It changes only when you add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
 | **Budget** | Limit vs spent, daily average, per-wallet breakdown, today's spend, recent activity, daily chart. Passing a limit shows a notice and blocks nothing |
@@ -227,7 +227,6 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 | `categories` | `name, wallet_id, spend_type, budget` (an optional monthly limit) |
 | `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id`, `slip_ref` |
 | `subscriptions` | `name, amount, billing_day, billing_cycle, renewal_date, wallet_id, active` |
-| `master_wallet` | Single-row central balance used to refill wallets |
 | `income` | Money in: `date, amount, description, source, statement_id, for_month` (the month a salary counts for) |
 | `transfers` | Money that moved but was not spent: `purpose` is `own_account` / `card_payment` / `savings` / `investment` |
 | `statements` | Each uploaded statement: period, bill totals, check result and the rows read |
@@ -257,9 +256,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
 | `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |
-| `GET` | `/master-wallet` | Current central balance |
-| `POST` | `/master-wallet/adjust` | Add / subtract balance |
-| `POST` | `/master-wallet/refill` | Deduct total budgets, refill all wallets |
+| `GET` | `/master-wallet` | Money in minus money out of all items |
 | `GET` | `/overview?round=YYYY-MM` | One month: bank and cash by the calendar, the credit card by the round that closes in it. `PUT /overview/installments` names a product |
 | `GET/POST` | `/statements` · `GET/DELETE /statements/{id}` | Upload (multipart), list, read, delete |
 | `POST` | `/statements/{id}/import` | Add the reviewed rows |

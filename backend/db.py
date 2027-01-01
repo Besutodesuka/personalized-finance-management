@@ -190,10 +190,6 @@ def init_db():
                 active INTEGER DEFAULT 1,
                 payee_key TEXT               -- tags matching charges of the next statement
             );
-            CREATE TABLE IF NOT EXISTS master_wallet (
-                id INTEGER PRIMARY KEY,
-                balance REAL NOT NULL DEFAULT 0
-            );
             CREATE TABLE IF NOT EXISTS chat_sessions (
                 id TEXT PRIMARY KEY,
                 title TEXT NOT NULL DEFAULT 'New chat',
@@ -323,9 +319,6 @@ def migrate_schema():
         conn.execute("UPDATE statements SET status='failed', "
                      "error='The app restarted while reading this file. Upload it again.' "
                      "WHERE status='processing'")
-
-        if conn.execute("SELECT COUNT(*) FROM master_wallet").fetchone()[0] == 0:
-            conn.execute("INSERT INTO master_wallet (id, balance) VALUES (1, 0)")
 
         # chat_messages predates sessions: add session_id and fold any orphan
         # messages into one recovered session so old history stays reachable.
