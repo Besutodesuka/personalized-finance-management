@@ -1,0 +1,343 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Async request-reply: read a PDF",
+  "locale": "en",
+  "output": "async-read-a-pdf.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "participants": [
+  {
+   "id": "page",
+   "type": "frontend",
+   "label": "Statements page",
+   "sublabel": "Client",
+   "sources": [
+    {
+     "path": "frontend/src/app/statements/page.tsx",
+     "line": 67,
+     "end_line": 72
+    }
+   ]
+  },
+  {
+   "id": "routes",
+   "type": "backend",
+   "label": "Statement routes",
+   "sublabel": "Accepts the job",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 233,
+     "end_line": 272
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 276,
+     "end_line": 281
+    }
+   ]
+  },
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "_process()",
+   "sublabel": "Worker",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 182,
+     "end_line": 222
+    }
+   ]
+  },
+  {
+   "id": "ai",
+   "type": "external",
+   "label": "ai_provider",
+   "sublabel": "Subject",
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 29,
+     "end_line": 32
+    }
+   ],
+   "detail": "`on_text` is the callback it is given."
+  },
+  {
+   "id": "progress",
+   "type": "database",
+   "label": "_progress",
+   "sublabel": "Observer",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 36,
+     "end_line": 36
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 110,
+     "end_line": 116
+    }
+   ]
+  },
+  {
+   "id": "table",
+   "type": "database",
+   "label": "statements table",
+   "sublabel": "Result store",
+   "sources": [
+    {
+     "path": "backend/db.py",
+     "line": 149,
+     "end_line": 149
+    }
+   ]
+  }
+ ],
+ "segments": [
+  {
+   "from": 165,
+   "to": 290,
+   "label": "Accept"
+  },
+  {
+   "from": 305,
+   "to": 460,
+   "label": "Work and watch"
+  },
+  {
+   "from": 475,
+   "to": 590,
+   "label": "Finish"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "page",
+   "to": "routes",
+   "y": 185,
+   "label": "POST the PDF",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/app/statements/page.tsx",
+     "line": 94,
+     "end_line": 94
+    }
+   ]
+  },
+  {
+   "id": "m2",
+   "from": "routes",
+   "to": "table",
+   "y": 215,
+   "label": "insert, status processing",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 264,
+     "end_line": 267
+    }
+   ]
+  },
+  {
+   "id": "m3",
+   "from": "routes",
+   "to": "worker",
+   "y": 245,
+   "label": "add_task",
+   "variant": "dashed",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 271,
+     "end_line": 271
+    }
+   ]
+  },
+  {
+   "id": "m4",
+   "from": "routes",
+   "to": "page",
+   "y": 275,
+   "label": "202 and the id",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 232,
+     "end_line": 232
+    }
+   ]
+  },
+  {
+   "id": "m5",
+   "from": "worker",
+   "to": "ai",
+   "y": 325,
+   "label": "text and a callback",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 132,
+     "end_line": 133
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 165,
+     "end_line": 166
+    }
+   ]
+  },
+  {
+   "id": "m6",
+   "from": "ai",
+   "to": "progress",
+   "y": 355,
+   "label": "report(done, total, row)",
+   "variant": "dashed",
+   "detail": "Three callbacks in a row: `on_text`, then progress, then report.",
+   "citations": [
+    {
+     "path": "backend/statement_ai.py",
+     "line": 100,
+     "end_line": 100
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 113,
+     "end_line": 115
+    }
+   ]
+  },
+  {
+   "id": "m7",
+   "from": "page",
+   "to": "routes",
+   "y": 385,
+   "label": "GET, every second",
+   "citations": [
+    {
+     "path": "frontend/src/app/statements/page.tsx",
+     "line": 70,
+     "end_line": 70
+    }
+   ]
+  },
+  {
+   "id": "m8",
+   "from": "routes",
+   "to": "progress",
+   "y": 415,
+   "label": "read",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 95,
+     "end_line": 95
+    }
+   ]
+  },
+  {
+   "id": "m9",
+   "from": "routes",
+   "to": "page",
+   "y": 445,
+   "label": "12 of 24 rows",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 96,
+     "end_line": 97
+    }
+   ]
+  },
+  {
+   "id": "m10",
+   "from": "ai",
+   "to": "worker",
+   "y": 495,
+   "label": "all rows, or AIError",
+   "variant": "return",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 213,
+     "end_line": 214
+    }
+   ]
+  },
+  {
+   "id": "m11",
+   "from": "worker",
+   "to": "table",
+   "y": 525,
+   "label": "status review, or failed",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 222,
+     "end_line": 222
+    }
+   ]
+  },
+  {
+   "id": "m12",
+   "from": "page",
+   "to": "routes",
+   "y": 555,
+   "label": "last GET, polling stops",
+   "citations": [
+    {
+     "path": "frontend/src/app/statements/page.tsx",
+     "line": 69,
+     "end_line": 69
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "Reading takes up to minutes and a phone may lock its screen, so the upload must not wait.",
+    "The bar counts real rows, so the AI has to report while it is still writing."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "New progress detail: add the key in _start_progress(), in _public(), and in the Statement type in types.ts.",
+    "A new long job can copy this shape: status row, add_task, polling."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "_progress and _originals live in memory. A second backend process would not see them.",
+    "A restart ends the job; migrate_schema() then marks every 'processing' row as failed."
+   ]
+  }
+ ]
+}

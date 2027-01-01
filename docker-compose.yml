@@ -3,22 +3,26 @@ services:
     build: ./backend
     container_name: expense-backend
     ports:
-      - "8000:8000"
+      # Host port is configurable: 8000 is a common collision.
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./data:/app/data
     environment:
       - VLLM_URL=${VLLM_URL:-http://ollama:11434}
       - MODEL_NAME=${MODEL_NAME:-qwen2.5:3b}
+      - CATEGORIZE_MODEL=${CATEGORIZE_MODEL:-}
       - CHAT_THINK=${CHAT_THINK:-true}
+      # The Claude Code CLI is not in this image. Use ./run.sh to read statements with Claude.
+      - AI_PROVIDER=${AI_PROVIDER:-local}
+      - CARD_CUTOFF_DAY=${CARD_CUTOFF_DAY:-18}
     restart: unless-stopped
 
   frontend:
     build: ./frontend
     container_name: expense-frontend
     ports:
-      - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000/api}
+      # This computer only: the app has no login.
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
     restart: unless-stopped
@@ -30,6 +34,9 @@ services:
       - ai
     ports:
       - "11434:11434"
+    environment:
+      # The default is too small for a statement and cuts it off silently.
+      - OLLAMA_CONTEXT_LENGTH=16384
     volumes:
       - ${OLLAMA_MODELS_DIR:-~/.ollama}:/root/.ollama
     healthcheck:

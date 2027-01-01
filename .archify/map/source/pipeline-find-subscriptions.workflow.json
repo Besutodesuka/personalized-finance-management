@@ -1,0 +1,254 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Pipeline: find subscriptions",
+  "locale": "en",
+  "output": "pipeline-find-subscriptions.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "lanes": [
+  {
+   "id": "read",
+   "label": "Search, writes nothing"
+  },
+  {
+   "id": "owner",
+   "label": "The owner"
+  },
+  {
+   "id": "write",
+   "label": "Save and follow"
+  }
+ ],
+ "mainPath": [
+  "charges",
+  "payee",
+  "find",
+  "tick",
+  "confirm",
+  "history"
+ ],
+ "nodes": [
+  {
+   "id": "charges",
+   "lane": "read",
+   "col": 0,
+   "type": "database",
+   "icon": "database",
+   "label": "untagged expenses",
+   "sublabel": "Source: no fee, refund",
+   "sources": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 63,
+     "end_line": 64
+    }
+   ]
+  },
+  {
+   "id": "payee",
+   "lane": "read",
+   "col": 1,
+   "type": "backend",
+   "icon": "filter",
+   "label": "expense_key()",
+   "sublabel": "Step 1: one payee",
+   "sources": [
+    {
+     "path": "backend/payees.py",
+     "line": 15,
+     "end_line": 17
+    }
+   ],
+   "detail": "`expense_key` is the same key the remembered choices use."
+  },
+  {
+   "id": "find",
+   "lane": "read",
+   "col": 2,
+   "type": "backend",
+   "icon": "clock",
+   "label": "recurring.find()",
+   "sublabel": "Step 2: rhythm, price",
+   "sources": [
+    {
+     "path": "backend/recurring.py",
+     "line": 42,
+     "end_line": 61
+    }
+   ],
+   "detail": "`find` looks at dates and prices only. No AI, no database."
+  },
+  {
+   "id": "tick",
+   "lane": "owner",
+   "col": 3,
+   "type": "frontend",
+   "icon": "eye",
+   "label": "Possible subscriptions",
+   "sublabel": "Gate: you tick them",
+   "sources": [
+    {
+     "path": "frontend/src/components/SubscriptionFinder.tsx",
+     "line": 29,
+     "end_line": 29
+    }
+   ]
+  },
+  {
+   "id": "confirm",
+   "lane": "write",
+   "col": 4,
+   "type": "backend",
+   "icon": "bookmark",
+   "label": "confirm_subscriptions()",
+   "sublabel": "Step 3: tag, all or none",
+   "sources": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 101,
+     "end_line": 120
+    }
+   ],
+   "detail": "`confirm_subscriptions` searches again first. A changed list is refused with 409."
+  },
+  {
+   "id": "import",
+   "lane": "write",
+   "col": 3,
+   "type": "backend",
+   "icon": "doc",
+   "label": "matching_subscription()",
+   "sublabel": "Next PDF tags itself",
+   "sources": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 47,
+     "end_line": 57
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "lane": "write",
+   "col": 5,
+   "type": "backend",
+   "icon": "flag",
+   "label": "recurring.history()",
+   "sublabel": "Result: paid, missed",
+   "sources": [
+    {
+     "path": "backend/recurring.py",
+     "line": 64,
+     "end_line": 93
+    }
+   ],
+   "detail": "`history` calls a date missed only when a statement covers it."
+  }
+ ],
+ "edges": [
+  {
+   "id": "s1",
+   "from": "charges",
+   "to": "payee",
+   "label": "purchases",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 64,
+     "end_line": 64
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "from": "payee",
+   "to": "find",
+   "label": "per payee",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 67,
+     "end_line": 67
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "from": "find",
+   "to": "tick",
+   "label": "candidates",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 94,
+     "end_line": 97
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "from": "tick",
+   "to": "confirm",
+   "label": "ticked ones",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/components/SubscriptionFinder.tsx",
+     "line": 29,
+     "end_line": 29
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "from": "confirm",
+   "to": "history",
+   "label": "tagged",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 89,
+     "end_line": 89
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "A guess about money must not change the books, so searching and saving are two requests.",
+    "Dates and prices can be tested exactly; an AI answer cannot."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Another rhythm, such as every three months: MONTHS, TOLERANCE and LONGEST_GAP in recurring.py, then every place that names billing_cycle: subscriptions.py, subscriptions/page.tsx, budget/page.tsx and Cycle in tools.py.",
+    "Another reason to leave a charge out: _candidates() in subscriptions.py."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "A payee whose name changes on the statement gets a new key and looks like a new subscription.",
+    "A card file without a total does not count as covered, so its months say 'no statement'."
+   ]
+  }
+ ]
+}

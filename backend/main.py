@@ -2,15 +2,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from config import MODEL_NAME, VLLM_URL
+import tools
+from config import CORS_ORIGINS, MODEL_NAME, VLLM_URL
 from db import init_db, migrate_json, migrate_schema, seed_defaults
 from routers import (
     categories,
+    changes,
     chat,
     dashboard,
     expenses,
     export,
+    income,
+    insurance,
     master_wallet,
+    overview,
+    statements,
     subscriptions,
     wallets,
 )
@@ -19,7 +25,7 @@ app = FastAPI(title="Expense Tracker API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -30,8 +36,12 @@ migrate_schema()
 migrate_json()
 seed_defaults()
 
-for module in (wallets, categories, expenses, subscriptions, master_wallet, dashboard, chat, export):
+for module in (wallets, categories, expenses, income, subscriptions, master_wallet,
+               dashboard, chat, changes, export, insurance, statements, overview):
     app.include_router(module.router)
+
+# For MCP clients on this computer. It refuses other hosts and websites, and the web server does not pass it on.
+app.mcp("/mcp").mount(tools.mcp)
 
 
 @app.get("/api/health")

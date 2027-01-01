@@ -1,9 +1,11 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
-import { Subscription, Wallet } from '@/lib/types'
-import { fmt } from '@/lib/utils'
+import { useScreen } from '@/lib/screen'
+import { Subscription, SubscriptionCandidate, Wallet } from '@/lib/types'
+import { baht, fmt, monthName, shortDate } from '@/lib/utils'
 import Modal from '@/components/Modal'
+import SubscriptionFinder from '@/components/SubscriptionFinder'
 import WalletTag from '@/components/WalletTag'
 
 function daysUntil(dateStr: string | null): number | null {
@@ -12,10 +14,32 @@ function daysUntil(dateStr: string | null): number | null {
   return Math.ceil(diff / 86400000)
 }
 
+/** What was really paid, from the expenses marked as this subscription. */
+function History({ sub: { history: h, amount } }: { sub: Subscription }) {
+  if (!h?.count) return null
+  const months = (days: string[]) => days.map((d) => monthName(d.slice(0, 7))).join(', ')
+  return (
+    <div className="mt-1 space-y-0.5 text-xs text-gray-600">
+      <p>
+        Paid <b className="text-gray-900">{baht(h.total_paid)}</b> in {h.count} {h.count === 1 ? 'charge' : 'charges'}, last on {shortDate(h.last_date!)} {h.last_date!.slice(0, 4)}
+        {h.last_amount !== amount && ` for ${baht(h.last_amount!)}`}
+      </p>
+      {h.price_changes.map((c) => (
+        <p key={c.date}>Price {c.to > c.from ? 'went up' : 'went down'} on {shortDate(c.date)} {c.date.slice(0, 4)}: {baht(c.from)} to {baht(c.to)}</p>
+      ))}
+      {h.missed.length > 0 && <p className="font-medium text-amber-800">No charge on the statement: {months(h.missed)}</p>}
+      {h.no_statement.length > 0 && <p>No statement for this month: {months(h.no_statement)}</p>}
+    </div>
+  )
+}
+
 export default function SubscriptionsPage() {
   const [subs, setSubs] = useState<Subscription[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [modal, setModal] = useState<{ open: boolean; sub?: Subscription }>({ open: false })
+  const [found, setFound] = useState<SubscriptionCandidate[] | null>(null)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly')
 
   const load = useCallback(async () => {
@@ -28,6 +52,24 @@ export default function SubscriptionsPage() {
   }, [])
 
   useEffect(() => { load() }, [load])
+  useScreen({
+    page: 'subscriptions',
+    title: 'Subscriptions',
+    rows: subs.map((s) => ({
+      id: s.id, name: s.name, amount: s.amount, cycle: s.billing_cycle, active: s.active ? 'yes' : 'no',
+      total_paid: s.history?.total_paid ?? null, missed: s.history?.missed.join(', ') ?? null,
+    })),
+  }, load)
+
+  const search = async () => {
+    setMessage('')
+    setError('')
+    try {
+      setFound(await api.get<SubscriptionCandidate[]>('/subscriptions/candidates'))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
 
   const openModal = (sub?: Subscription) => {
     setBillingCycle(sub?.billing_cycle ?? 'monthly')
@@ -62,7 +104,7 @@ export default function SubscriptionsPage() {
   }
 
   const del = async (id: string) => {
-    if (!confirm('Delete subscription?')) return
+    if (!confirm('Delete subscription? Its expenses stay in your books.')) return
     await api.del(`/subscriptions/${id}`)
     load()
   }
@@ -76,10 +118,19 @@ export default function SubscriptionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Subscriptions</h1>
-        <button className="btn btn-primary" onClick={() => openModal()}>+ Add Subscription</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-secondary" onClick={search}>Find subscriptions</button>
+          <button className="btn btn-primary" onClick={() => openModal()}>+ Add Subscription</button>
+        </div>
       </div>
+      {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+      {found && (
+        <SubscriptionFinder found={found} subs={subs} onCancel={() => setFound(null)}
+                            onDone={(m) => { setFound(null); setMessage(m); load() }} />
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
@@ -132,6 +183,7 @@ export default function SubscriptionsPage() {
                     )}
                     {' · '}<WalletTag wallet={w} />
                   </div>
+                  <History sub={s} />
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="text-right">
@@ -142,11 +194,11 @@ export default function SubscriptionsPage() {
                       <div className="text-xs text-gray-400">≈฿{fmt(s.amount / 12)}/mo</div>
                     )}
                   </div>
-                  <button className="btn-icon" title={s.active ? 'Pause' : 'Resume'} onClick={() => toggle(s)}>
+                  <button className="btn-icon" title={s.active ? 'Pause' : 'Resume'} aria-label={`${s.active ? 'Pause' : 'Resume'} ${s.name}`} onClick={() => toggle(s)}>
                     {s.active ? '⏸️' : '▶️'}
                   </button>
-                  <button className="btn-icon" onClick={() => openModal(s)}>✏️</button>
-                  <button className="btn-icon" onClick={() => del(s.id)}>🗑️</button>
+                  <button className="btn-icon" aria-label={`Edit ${s.name}`} onClick={() => openModal(s)}>✏️</button>
+                  <button className="btn-icon" aria-label={`Delete ${s.name}`} onClick={() => del(s.id)}>🗑️</button>
                 </div>
               </div>
             )
@@ -154,7 +206,7 @@ export default function SubscriptionsPage() {
         )}
       </div>
 
-      <Modal open={modal.open} onClose={() => setModal({ open: false })}>
+      <Modal open={modal.open} label={modal.sub ? 'Edit Subscription' : 'Add Subscription'} onClose={() => setModal({ open: false })}>
         <h2 className="text-lg font-semibold mb-4">{modal.sub ? 'Edit Subscription' : 'Add Subscription'}</h2>
         <form onSubmit={submit}>
           <div className="form-group">
@@ -191,7 +243,7 @@ export default function SubscriptionsPage() {
               defaultValue={modal.sub?.amount ?? ''}
               placeholder={billingCycle === 'yearly' ? '1990' : '199'}
               min="0"
-              step="1"
+              step="0.01"
               required
               className="form-input"
             />

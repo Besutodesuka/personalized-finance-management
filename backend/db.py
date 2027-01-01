@@ -3,18 +3,26 @@
 The insert()/update() helpers build column-named SQL from a dict so routes
 never depend on column order or count — adding a column can't silently break
 an INSERT (which is exactly how the subscriptions/master tables broke before).
-Table and column names come from code only, never user input, so the f-string
-interpolation here is safe; all values stay parameterized.
+Table and column names go into a query through sql(), which refuses anything
+but a plain name; all values stay parameterized.
 """
+import re
 import sqlite3
 import uuid
 from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Iterable
 
 from config import DB_PATH
+
+_shared: ContextVar = ContextVar("shared connection", default=None)
 
 
 @contextmanager
 def get_db():
+    if outer := _shared.get():
+        yield outer  # part of one_transaction(), which saves or drops everything together
+        return
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
@@ -29,6 +37,18 @@ def get_db():
         conn.close()
 
 
+@contextmanager
+def one_transaction():
+    """Every get_db() inside, also in the functions it calls, is saved as one or not at all."""
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        token = _shared.set(conn)
+        try:
+            yield conn
+        finally:
+            _shared.reset(token)
+
+
 def new_id() -> str:
     return str(uuid.uuid4())
 
@@ -40,12 +60,23 @@ def row_to_dict(row) -> dict:
     return d
 
 
+# A table or a column, a column that is set, or the place of a value.
+PLAIN = re.compile(r"[a-z_][a-z0-9_]*(=\?)?|\?")
+
+
+def sql(query: str, **names: str | Iterable[str]) -> str:
+    """Write names of tables and columns into a query. A value never belongs here: pass it to execute()."""
+    pieces = {k: [v] if isinstance(v, str) else list(v) for k, v in names.items()}
+    for piece in (p for some in pieces.values() for p in some):
+        if not PLAIN.fullmatch(piece):
+            raise ValueError(f"Not a plain table or column name: {piece!r}")
+    return query.format(**{k: ", ".join(v) for k, v in pieces.items()})
+
+
 def insert(conn, table: str, data: dict) -> dict:
     """INSERT a row from a dict. Returns the dict unchanged (incl. its id)."""
-    cols = ", ".join(data)
-    placeholders = ", ".join("?" for _ in data)
     conn.execute(
-        f"INSERT INTO {table} ({cols}) VALUES ({placeholders})",
+        sql("INSERT INTO {table} ({columns}) VALUES ({values})", table=table, columns=data, values=["?"] * len(data)),
         tuple(data.values()),
     )
     return data
@@ -53,9 +84,8 @@ def insert(conn, table: str, data: dict) -> dict:
 
 def update(conn, table: str, id_value: str, data: dict, id_col: str = "id"):
     """UPDATE a row by id from a dict. Returns the updated sqlite3.Row or None."""
-    sets = ", ".join(f"{k}=?" for k in data)
     return conn.execute(
-        f"UPDATE {table} SET {sets} WHERE {id_col}=? RETURNING *",
+        sql("UPDATE {table} SET {sets} WHERE {key}=? RETURNING *", table=table, sets=[f"{k}=?" for k in data], key=id_col),
         (*data.values(), id_value),
     ).fetchone()
 
@@ -76,7 +106,9 @@ def init_db():
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 wallet_id TEXT NOT NULL,
-                type TEXT DEFAULT 'daily'
+                type TEXT,
+                spend_type TEXT,             -- groups categories on the overview; NULL = its own name
+                budget REAL                  -- NULL = no limit
             );
             CREATE TABLE IF NOT EXISTS expenses (
                 id TEXT PRIMARY KEY,
@@ -85,7 +117,65 @@ def init_db():
                 description TEXT NOT NULL,
                 category_id TEXT NOT NULL,
                 wallet_id TEXT NOT NULL,
-                type TEXT DEFAULT 'planned'
+                type TEXT,                   -- planned|unexpected; NULL = no tag
+                statement_id TEXT,           -- NULL = typed by hand or added in chat
+                line_type TEXT,              -- purchase|installment|refund|interest|fee
+                installment_no INTEGER,
+                installment_total INTEGER,
+                subscription_id TEXT         -- NULL = not a subscription charge
+            );
+            CREATE TABLE IF NOT EXISTS income (
+                id TEXT PRIMARY KEY,
+                date TEXT NOT NULL,
+                amount REAL NOT NULL,
+                description TEXT NOT NULL,
+                source TEXT DEFAULT 'other',   -- salary|transfer|refund|interest|investment|other
+                wallet_id TEXT,                -- nullable: income need not land in a wallet
+                statement_id TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_income_date ON income (date);
+            CREATE TABLE IF NOT EXISTS transfers (  -- money that moved but was not spent
+                id TEXT PRIMARY KEY,
+                date TEXT NOT NULL,
+                amount REAL NOT NULL,
+                direction TEXT NOT NULL,       -- debit|credit, seen from the statement's account
+                description TEXT NOT NULL,
+                purpose TEXT NOT NULL,         -- own_account|card_payment|savings|investment
+                statement_id TEXT
+            );
+            CREATE TABLE IF NOT EXISTS statements (
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                status TEXT NOT NULL,          -- processing|review|imported|failed
+                error TEXT,
+                provider TEXT NOT NULL,
+                filename TEXT NOT NULL,
+                file_hash TEXT NOT NULL UNIQUE,
+                doc_type TEXT NOT NULL,        -- bank|credit_card
+                bank TEXT,
+                account_last4 TEXT,
+                period_start TEXT,
+                period_end TEXT,               -- a card's cut-off date
+                due_date TEXT,
+                previous_balance REAL,
+                payments REAL,
+                interest REAL,
+                fees REAL,
+                total_due REAL,
+                minimum_due REAL,
+                check_json TEXT,
+                rows_json TEXT                 -- the draft the owner reviews
+            );
+            CREATE TABLE IF NOT EXISTS payee_rules (  -- what the owner decided last time
+                key TEXT PRIMARY KEY,
+                kind TEXT NOT NULL,
+                category_id TEXT,
+                purpose TEXT,
+                source TEXT
+            );
+            CREATE TABLE IF NOT EXISTS installment_labels (
+                key TEXT PRIMARY KEY,
+                label TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS subscriptions (
                 id TEXT PRIMARY KEY,
@@ -95,7 +185,8 @@ def init_db():
                 billing_cycle TEXT NOT NULL DEFAULT 'monthly',
                 renewal_date TEXT,
                 wallet_id TEXT NOT NULL,
-                active INTEGER DEFAULT 1
+                active INTEGER DEFAULT 1,
+                payee_key TEXT               -- tags matching charges of the next statement
             );
             CREATE TABLE IF NOT EXISTS master_wallet (
                 id INTEGER PRIMARY KEY,
@@ -118,10 +209,84 @@ def init_db():
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_chat_seq ON chat_messages (seq);
+            CREATE TABLE IF NOT EXISTS insurance_policies (
+                id TEXT PRIMARY KEY,
+                type TEXT NOT NULL,                 -- health|life|accident|travel|auto|gadget|home|pension
+                insurer TEXT NOT NULL,
+                policy_number TEXT,
+                premium REAL NOT NULL,
+                billing_cycle TEXT DEFAULT 'yearly',
+                renewal_date TEXT,                  -- YYYY-MM-DD
+                coverage_amount REAL,               -- sum insured
+                beneficiary TEXT,
+                deductible REAL,                    -- policy excess (NOT the tax field)
+                tax_deductible INTEGER DEFAULT 0,   -- 0 = protection-only (DEFAULT); 1 = PIT-deductible
+                tax_deduction_bucket TEXT,          -- life|health_self|health_parent|pension|null
+                tax_deductible_amount REAL,         -- portion that qualifies (e.g. health part of a PA rider)
+                subscription_id TEXT,               -- auto-created recurring bill
+                document_path TEXT,                 -- local file under DATA_DIR/files
+                notes TEXT,
+                active INTEGER DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS insurance_claims (
+                id TEXT PRIMARY KEY,
+                policy_id TEXT NOT NULL,
+                date TEXT NOT NULL,
+                amount_claimed REAL,
+                amount_paid REAL,
+                status TEXT DEFAULT 'submitted',    -- submitted|approved|paid|rejected
+                notes TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_claims_policy ON insurance_claims (policy_id);
+            CREATE TABLE IF NOT EXISTS changes (    -- what the AI tools changed, for Undo
+                id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                who TEXT NOT NULL,                  -- chat|mcp
+                tool TEXT NOT NULL,
+                summary TEXT NOT NULL,
+                rows_json TEXT NOT NULL,            -- [{table, key, before, after}]
+                state TEXT NOT NULL                 -- done|pending|undone
+            );
         """)
         # idx_chat_session is created in migrate_schema, after the session_id
         # column is guaranteed to exist — legacy DBs predate that column, so
         # indexing it here (before migration) would fail on an old chat_messages.
+
+
+STARTING_CATEGORIES = [  # (name, wallet it belongs to, group on the overview when it is not its own)
+    ("Groceries & Convenience", "Basic Survival", "Food"), ("Dining Out", "Relax", "Food"), ("Cafe", "Relax", "Food"),
+    ("Food Delivery", "Relax", "Food"), ("Home & Rent", "Basic Survival", None), ("Utilities", "Basic Survival", None),
+    ("Phone & Internet", "Basic Survival", None), ("Transport", "Basic Survival", None),
+    ("Car & Fuel", "Basic Survival", None), ("Travel", "Travelling", None), ("Health", "Basic Survival", None),
+    ("Insurance", "Basic Survival", None), ("Fees Interest & Tax", "Basic Survival", None),
+    ("Parents", "Basic Survival", "Parents"), ("Family", "Basic Survival", None), ("Gifts & Events", "Relax", None),
+    ("Donations", "Relax", None), ("Friends & Social", "Relax", None), ("Shopping", "Relax", None),
+    ("Self-care", "Relax", None), ("Fitness & Sport", "Relax", None), ("Entertainment", "Relax", None),
+    ("Subscriptions", "Relax", None), ("Software & Dev Tools", "Relax", None), ("Gadgets", "Relax", None),
+    ("Learning", "Relax", None),
+]
+
+# Only for a database from before the overview: the names it had, and the ones it gains.
+SPEND_TYPES = {
+    "Cafe": "Food", "Dining Out": "Food", "Groceries": "Food",
+    "Flight": "Travel", "Hotel": "Travel", "Stocks/ETF": "Investment",
+}
+LIFE_CATEGORIES = [  # (name, wallet it belongs to)
+    ("Parents", "Basic Survival"), ("Health", "Basic Survival"), ("Insurance", "Basic Survival"),
+    ("Fees & Interest", "Basic Survival"), ("Self-care", "Relax"), ("Gifts", "Relax"),
+    ("Shopping", "Relax"), ("Subscriptions", "Relax"),
+]
+
+
+def _add_life_categories(conn):
+    wallets = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM wallets")}
+    have = {r["name"].lower() for r in conn.execute("SELECT name FROM categories")}
+    for name, wallet in LIFE_CATEGORIES:
+        if wallets and name.lower() not in have:
+            insert(conn, "categories", {
+                "id": new_id(), "name": name, "type": "daily", "spend_type": name,
+                "wallet_id": wallets.get(wallet) or next(iter(wallets.values())),
+            })
 
 
 def migrate_schema():
@@ -132,6 +297,31 @@ def migrate_schema():
             conn.execute("ALTER TABLE subscriptions ADD COLUMN billing_cycle TEXT NOT NULL DEFAULT 'monthly'")
         if "renewal_date" not in sub_cols:
             conn.execute("ALTER TABLE subscriptions ADD COLUMN renewal_date TEXT")
+
+        def add_columns(table: str, columns: dict) -> list[str]:
+            have = {row[1] for row in conn.execute(sql("PRAGMA table_info({table})", table=table))}
+            missing = [c for c in columns if c not in have]
+            for c in missing:
+                conn.execute(sql("ALTER TABLE {table} ADD COLUMN {column} {kind}", table=table, column=c, kind=columns[c].lower()))
+            return missing
+
+        add_columns("expenses", {"statement_id": "TEXT", "line_type": "TEXT",
+                                 "installment_no": "INTEGER", "installment_total": "INTEGER",
+                                 "subscription_id": "TEXT"})
+        add_columns("subscriptions", {"payee_key": "TEXT"})
+        add_columns("income", {"statement_id": "TEXT"})
+        # Only when the column is new, so a category the owner deletes stays deleted.
+        if add_columns("categories", {"spend_type": "TEXT"}):
+            for name, spend_type in SPEND_TYPES.items():
+                conn.execute("UPDATE categories SET spend_type=? WHERE lower(name)=lower(?)", (spend_type, name))
+            _add_life_categories(conn)
+        add_columns("categories", {"budget": "REAL"})
+
+        # A read that was running when the app stopped will never finish.
+        conn.execute("UPDATE statements SET status='failed', "
+                     "error='The app restarted while reading this file. Upload it again.' "
+                     "WHERE status='processing'")
+
         if conn.execute("SELECT COUNT(*) FROM master_wallet").fetchone()[0] == 0:
             conn.execute("INSERT INTO master_wallet (id, balance) VALUES (1, 0)")
 
@@ -181,13 +371,13 @@ def migrate_json():
         for c in load_json("categories.json"):
             insert(conn, "categories", {
                 "id": c["id"], "name": c["name"],
-                "wallet_id": c["wallet_id"], "type": c.get("type", "daily"),
+                "wallet_id": c["wallet_id"], "type": c.get("type"),
             })
         for e in load_json("expenses.json"):
             insert(conn, "expenses", {
                 "id": e["id"], "date": e["date"], "amount": e["amount"],
                 "description": e["description"], "category_id": e["category_id"],
-                "wallet_id": e["wallet_id"], "type": e.get("type", "planned"),
+                "wallet_id": e["wallet_id"], "type": e.get("type"),
             })
         for s in load_json("subscriptions.json"):
             insert(conn, "subscriptions", {
@@ -220,18 +410,5 @@ def seed_defaults():
             insert(conn, "wallets", {
                 "id": wid, "name": name, "budget": budget, "color": color, "icon": icon,
             })
-        cats = [
-            ("Groceries", wids["Basic Survival"], "daily"),
-            ("Utilities", wids["Basic Survival"], "subscription"),
-            ("Transport", wids["Basic Survival"], "daily"),
-            ("Cafe", wids["Relax"], "daily"),
-            ("Dining Out", wids["Relax"], "daily"),
-            ("Entertainment", wids["Relax"], "daily"),
-            ("Flight", wids["Travelling"], "unexpected"),
-            ("Hotel", wids["Travelling"], "unexpected"),
-            ("Stocks/ETF", wids["Investment"], "planned"),
-        ]
-        for name, wid, ctype in cats:
-            insert(conn, "categories", {
-                "id": new_id(), "name": name, "wallet_id": wid, "type": ctype,
-            })
+        for name, wallet, spend_type in STARTING_CATEGORIES:
+            insert(conn, "categories", {"id": new_id(), "name": name, "wallet_id": wids[wallet], "spend_type": spend_type})

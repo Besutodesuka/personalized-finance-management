@@ -1,11 +1,17 @@
 # 💸 Expense Tracker
 
-A **self-hosted, privacy-first personal finance app** built around *envelope budgeting* with a
-**local AI assistant**. You log spending into themed wallets, the dashboard shows where the money
-goes, and a chat assistant (running entirely on your own machine via [Ollama](https://ollama.com))
-can add expenses, manage subscriptions, and adjust budgets in plain language.
+A **self-hosted personal finance app**. Upload the PDF statements from your bank and credit card, and
+the overview shows each card round: what you spent, whether the bill was paid in full, what was carried
+over, what interest it cost and which installments are left. It also has monthly limits and a chat
+assistant on every page that runs on your own machine via [llama.cpp](https://github.com/ggml-org/llama.cpp) or [Ollama](https://ollama.com).
 
-Your data lives in a local SQLite file. Nothing is sent to any cloud — including the AI.
+Your data lives in a local SQLite file. **What leaves your computer:** when you read a statement with
+Claude (the default), the text of its transactions is sent to Claude. For a card statement that includes
+your printed name and address. Account and card numbers are cut to their last 4 digits first. The PDF and
+its password are never sent or saved. Choose the local model on the upload form to send nothing. If you connect
+Claude Code to the app's [tools](#-tools-for-claude-code-and-other-mcp-clients), what it reads through them is sent to Claude too.
+
+What the app must do, and why, is in **[PRODUCT.md](./PRODUCT.md)**.
 
 Currency: **THB (฿)**.
 
@@ -15,13 +21,14 @@ Currency: **THB (฿)**.
 
 | Area | What you get |
 |------|--------------|
-| **Wallets** | Envelope-style budgets (e.g. *Basic Survival, Travelling, Relax, Investment*), each with a monthly budget, color & icon |
+| **Overview** | One card round at a time: the bill and how it was paid, carried-over debt, interest, installments, spending by type and by day against the last round, and where the salary went |
+| **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
+| **Categories** | One page: each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category |
 | **Master Wallet** | A central balance you top up, then **refill** all wallet budgets from in one click |
-| **Expenses** | Log `planned` / `unexpected` spending, filter by month & wallet |
-| **Subscriptions** | Recurring `monthly` / `yearly` bills with billing day / renewal date |
-| **Categories** | Typed (`daily` / `subscription` / `unexpected`) and tied to a wallet |
-| **Dashboard** | Budget vs spent, daily average, per-wallet breakdown, today's spend, recent activity, daily chart |
-| **AI Chat** | Local LLM with **tool-calling** — "I spent ฿250 on lunch" → expense added. Streaming replies + reasoning, multi-session history, auto context compaction |
+| **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses |
+| **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
+| **Budget** | Limit vs spent, daily average, per-wallet breakdown, today's spend, recent activity, daily chart. Passing a limit shows a notice and blocks nothing |
+| **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
 | **Export** | One-click CSV (expenses) and JSON (full data) |
 
 > Looking for what's *next*? See the **[Feature Roadmap & Backlog → FEATURES.md](./FEATURES.md)**
@@ -36,7 +43,7 @@ Currency: **THB (฿)**.
 | **Frontend** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS 3, Chart.js |
 | **Backend** | FastAPI, Pydantic v2, Uvicorn, httpx |
 | **Database** | SQLite (WAL mode) — zero-config, file-based |
-| **AI** | Ollama (default model `qwen2.5:3b`), OpenAI-style tool calling, SSE streaming |
+| **AI** | llama.cpp (`run.sh`: Qwen4) or Ollama (Docker: `qwen2.5:3b`), one tool list with [FastMCP](https://gofastmcp.com), SSE streaming |
 | **Orchestration** | Docker Compose |
 
 ---
@@ -45,9 +52,9 @@ Currency: **THB (฿)**.
 
 ```
 ┌──────────────┐  HTTP   ┌──────────────┐  HTTP   ┌──────────────┐
-│   Frontend   │────────▶│   Backend    │────────▶│    Ollama    │
-│  Next.js 15  │  + SSE  │   FastAPI    │         │  local LLM   │
-│    :3000     │◀────────│    :8000     │◀────────│   :11434     │
+│   Frontend   │────────▶│   Backend    │────────▶│  llama.cpp   │
+│  Next.js 15  │  + SSE  │   FastAPI    │         │  or Ollama   │
+│ :3010 (3000) │◀────────│ :8010 (8000) │◀────────│:8012 (11434) │
 └──────────────┘         └──────┬───────┘         └──────────────┘
                                 │
                           ┌─────▼──────┐
@@ -56,7 +63,9 @@ Currency: **THB (฿)**.
                           └────────────┘
 ```
 
-The backend is **assembly-only** in `main.py`; all logic lives in `routers/` and `db.py`.
+Ports are those of `run.sh`, with Docker's in brackets.
+
+The backend is **assembly-only** in `main.py`; page logic lives in `routers/`, and `tools.py` calls the same functions for the AI.
 DB helpers build column-named SQL from dicts, so adding a column can't silently break an INSERT.
 Startup runs four **idempotent** steps: `init_db → migrate_schema → migrate_json → seed_defaults`.
 
@@ -76,20 +85,54 @@ expense/
 │   ├── config.py             # env vars & paths
 │   ├── db.py                 # connection, query helpers, schema/migration/seed
 │   ├── models.py             # Pydantic request/response schemas
-│   ├── routers/              # wallets, categories, expenses, subscriptions,
-│   │                         #   master_wallet, dashboard, chat, export
+│   ├── tools.py              # what an AI may read and change: one list for chat and MCP
+│   ├── changes.py            # what the tools changed, and undo
+│   ├── statement_parser.py, statement_ai.py, ai_provider.py   # reading PDFs
+│   ├── payees.py, recurring.py, rounds.py                     # payee memory, subscriptions, card rounds
+│   ├── routers/              # one file per page, plus chat, changes, export
 │   └── tests/                # pytest suite
 └── frontend/
     └── src/
-        ├── app/              # pages: dashboard, expenses, wallets,
-        │                     #   subscriptions, categories, chat
-        ├── components/       # Sidebar, Modal, WalletTag
-        └── lib/              # api client, types, utils
+        ├── app/              # pages: overview, statements, expenses, budget,
+        │                     #   subscriptions, insurance, categories
+        ├── components/       # ChatPanel, ExpenseForm, StatementReview, ...
+        └── lib/              # api client, types, utils, screen (what the page tells the chat)
 ```
 
 ---
 
-## 🚀 Quick Start (Docker — recommended)
+## 🚀 Run on this Mac (needed for reading statements with Claude)
+
+**Prerequisites:** Python 3.11+, Node 20+, and the [Claude Code](https://claude.com/claude-code) CLI, signed in.
+
+```bash
+./run.sh                    # http://localhost:3010, books in ~/.local/share/expense
+```
+
+The local model is optional: Claude can read statements without it, but the chat needs it. `run.sh` uses
+[Qwen4-35B-A3B UD-IQ2_XXS](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) (24 GB on disk, about 14 GB of memory
+while in use). Install llama.cpp with `brew install llama.cpp`, and put both `.gguf` files in
+`~/.local/share/llm-models/Qwen4-35B-A3B-UD-IQ2_XXS`. The model loads at the first question and leaves memory after
+5 idle minutes. To use an Ollama model instead:
+
+```bash
+VLLM_URL=http://localhost:11434 MODEL_NAME=gpt-oss-20b-32k:latest ./run.sh
+```
+
+To open it from your phone over [Tailscale](https://tailscale.com):
+
+```bash
+tailscale serve --bg --https=8443 http://127.0.0.1:3010     # stop with: tailscale serve --https=8443 off
+```
+
+> The app has no login. Anyone on your tailnet who can reach this Mac can see your books.
+> Do not publish it with `tailscale funnel`.
+
+---
+
+## 🐳 Quick Start (Docker)
+
+The Claude CLI is not in the image, so statements are read with the local model here.
 
 **Prerequisites:** Docker + Docker Compose.
 
@@ -98,7 +141,7 @@ cd expense
 cp .env.example .env        # adjust if you like (model, ports)
 ```
 
-**Without AI** (tracker only — chat will show a friendly "Ollama not reachable" message):
+**Without AI** (tracker only — the chat says that the local model is not running):
 
 ```bash
 docker compose up -d
@@ -130,10 +173,10 @@ Then open:
 ```bash
 cd backend
 pip install -r requirements-dev.txt        # app deps + pytest
-DATA_DIR=./data uvicorn main:app --reload --port 8000
+DATA_DIR=../data uvicorn main:app --reload --port 8000
 ```
 
-> `DATA_DIR=./data` is required locally — the default (`/app/data`) is the Docker path and isn't
+> `DATA_DIR` is required locally — the default (`/app/data`) is the Docker path and isn't
 > writable on your host. For AI chat, run Ollama natively and set
 > `VLLM_URL=http://localhost:11434`.
 
@@ -145,8 +188,8 @@ npm install
 npm run dev                                 # http://localhost:3000
 ```
 
-> The frontend talks to `http://localhost:8000/api` by default. Override with
-> `NEXT_PUBLIC_API_URL` if your backend runs elsewhere.
+> The browser only talks to the frontend, which passes `/api` on to `http://127.0.0.1:8000`. Set
+> `BACKEND_URL` (when building or running `npm run dev`) if your backend runs elsewhere.
 
 ---
 
@@ -156,12 +199,18 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `MODEL_NAME` | `qwen2.5:3b` | Ollama model for chat (must support tool calling) |
+| `MODEL_NAME` | `qwen2.5:3b` (`run.sh`: Qwen4) | Local model for chat (must support tool calling) |
 | `CHAT_THINK` | `true` | Stream the model's reasoning to the UI (thinking-capable models only) |
-| `VLLM_URL` | `http://ollama:11434` | Ollama endpoint (use `http://host.docker.internal:11434` for native Ollama) |
+| `VLLM_URL` | `http://ollama:11434` (`run.sh`: its own llama.cpp) | Any server with an OpenAI-style API (use `http://host.docker.internal:11434` for native Ollama) |
 | `DATA_DIR` | `/app/data` | Where the SQLite file lives (set `./data` for local dev) |
 | `OLLAMA_MODELS_DIR` | `~/.ollama` | Host dir for Ollama model storage |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8000/api` | Frontend → backend base URL |
+| `BACKEND_URL` | `http://127.0.0.1:8000` | Where the frontend passes `/api` on to. Read at build time |
+| `AI_PROVIDER` | `claude` (Docker: `local`) | Default reader for statements: `claude` or `local` |
+| `CLAUDE_MODEL` | `sonnet` | Model the Claude CLI uses |
+| `CLAUDE_BIN` | `claude` | Path to the Claude CLI |
+| `CATEGORIZE_MODEL` | same as `MODEL_NAME` | Local model that reads statements |
+| `CARD_CUTOFF_DAY` | `18` | Day the credit card closes. A round runs from the next day to this day |
+| `CORS_ORIGINS` | `http://localhost:3000` | Other web addresses allowed to call the API directly |
 
 **CPU-friendly model options** (all support tool calling):
 `qwen2.5:3b` (2 GB, fastest) · `llama3.2:3b` (2 GB) · `qwen2.5:7b` (5 GB, higher quality).
@@ -173,12 +222,21 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 | Table | Purpose |
 |-------|---------|
 | `wallets` | Budget envelopes — `name, budget, color, icon` |
-| `categories` | `name, wallet_id, type` (`daily` / `subscription` / `unexpected`) |
-| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected`) |
+| `categories` | `name, wallet_id, spend_type, budget` (an optional monthly limit) |
+| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id` |
 | `subscriptions` | `name, amount, billing_day, billing_cycle, renewal_date, wallet_id, active` |
 | `master_wallet` | Single-row central balance used to refill wallets |
+| `income` | Money in: `date, amount, description, source, statement_id` |
+| `transfers` | Money that moved but was not spent: `purpose` is `own_account` / `card_payment` / `savings` / `investment` |
+| `statements` | Each uploaded statement: period, bill totals, check result and the rows read |
+| `payee_rules` | What you answered for a payee last time |
+| `installment_labels` | Product names you gave to installments |
+| `changes` | What an AI tool changed: the rows before and after, for Undo |
 | `chat_sessions` | Conversation list for the AI history sidebar |
 | `chat_messages` | Per-session turns + tool actions, with token estimates for compaction |
+
+**Clickable map of the code:** open `.archify/map/index.html` in a browser and click a box to see which code plays each
+part. After changing code, run `./.archify/update.sh` to redraw it. It needs the archify skill for Claude Code and Node.
 
 ---
 
@@ -193,31 +251,55 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET/POST` | `/categories` · `PUT/DELETE /categories/{id}` | Manage categories |
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |
+| `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
+| `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |
 | `GET` | `/master-wallet` | Current central balance |
 | `POST` | `/master-wallet/adjust` | Add / subtract balance |
 | `POST` | `/master-wallet/refill` | Deduct total budgets, refill all wallets |
+| `GET` | `/overview?round=YYYY-MM` | One card round. `PUT /overview/installments` names a product |
+| `GET/POST` | `/statements` · `GET/DELETE /statements/{id}` | Upload (multipart), list, read, delete |
+| `POST` | `/statements/{id}/import` | Add the reviewed rows |
+| `GET` | `/statements/providers` | AI readers and whether they are available |
 | `GET` | `/dashboard?month=YYYY-MM` | Aggregated monthly stats + chart data |
 | `GET` | `/export/expenses.csv` · `/export/data.json` | Export |
 | `POST` | `/chat` · `/chat/stream` | Chat (JSON / SSE streaming) |
 | `GET/POST` | `/chat/sessions` · `DELETE /chat/sessions/{id}` | Conversation management |
 | `GET` | `/chat/sessions/{id}/messages` | Load a conversation |
+| `POST` | `/changes/{id}/undo` | Undo what a tool changed |
+| `POST` | `/changes/pending/{id}/apply` · `/decline` | Answer a change of more than 10 rows |
 
 ---
 
 ## 🤖 AI Assistant
 
-The chat runs against a **local** Ollama model with tool calling. It sees your current wallets,
-categories and month-to-date spend as context, then can act on these tools:
+The chat runs against a **local** model with tool calling. With each message it gets today's date, your wallets and
+categories, and what the open page shows: its title, filters and at most 60 rows, plus the count and total of all.
 
-| Tool | Does |
-|------|------|
-| `add_expense` | Log spending ("spent ฿250 on lunch") |
-| `add_subscription` | Add a recurring bill |
-| `update_expense` / `update_subscription` | Edit or pause/resume existing items |
-| `list_expenses` / `list_subscriptions` | Look up items & IDs |
-| `set_wallet_budget` | Set one wallet's monthly limit |
-| `set_total_budget` | Set overall budget; splits across wallets proportionally |
+| Page | Reads | Changes |
+|------|-------|---------|
+| Overview | `round_summary` | |
+| Statements | `list_statements` | |
+| Expenses | `find_expenses` | `add_expense`, `edit_expense`, `set_category`, `set_payee_category`, `mark_as_transfer`, `mark_as_expense` |
+| Income and transfers | `list_income_and_transfers` | `add_income`, `edit_income` |
+| Budget, Categories | `budget_status` | `set_limit`, `set_total_budget`, `add_category`, `rename_category` |
+| Subscriptions | `list_subscriptions` | `add_subscription`, `edit_subscription`, `tag_subscription_charge` |
+| Insurance | `list_insurance` | `add_insurance_policy`, `log_insurance_claim` |
+| All | | `undo_change` |
+
+Not tools, on purpose: deleting, uploading and importing statements, and the original PDF pages. To add a tool, write a
+function in `backend/tools.py` with `@reads` or `@writes`; Undo works without extra code.
+
+### 🔗 Tools for Claude Code and other MCP clients
+
+The same tools are at `http://127.0.0.1:8010/mcp` while `run.sh` runs, for programs on this Mac only (not over Tailscale):
+
+```bash
+claude mcp add --transport http expense http://127.0.0.1:8010/mcp
+```
+
+> What Claude Code reads through these tools (expenses, income, policies) is sent to Anthropic, like anything else in its chat.
+> The 10-row question exists only in the app's chat. Here Claude Code asks for permission itself. Undo works for both.
 
 **Notable behavior**
 
@@ -225,8 +307,8 @@ categories and month-to-date spend as context, then can act on these tools:
 - **Multi-session** — conversations are titled from the first message and listed in a sidebar.
 - **Context compaction** — once history passes a token threshold, older turns are folded into a
   rolling summary so long chats stay cheap and in-context.
-- **Graceful degradation** — if the model rejects the `think` flag, the turn retries without it;
-  if Ollama is down, you get a clear hint instead of a crash.
+- **Graceful degradation** — if the model cannot reason, the turn retries without it;
+  if the model server is down, you get a clear hint instead of a crash.
 
 Answers follow the user's language and use THB.
 
@@ -234,14 +316,16 @@ Answers follow the user's language and use THB.
 
 ## 🌱 Default Seed Data
 
-On first run (empty DB), the app seeds four wallets so you start with something usable:
+On first run (empty DB), the app seeds four wallets and 26 categories so you start with something usable:
 
-| Wallet | Budget | Icon |
-|--------|--------|------|
-| 🏠 Basic Survival | ฿10,000 | groceries, utilities, transport |
-| ✈️ Travelling | ฿5,000 | flights, hotels |
-| ☕ Relax | ฿3,000 | cafe, dining, entertainment |
-| 📈 Investment | ฿8,000 | stocks / ETF |
+| Wallet | Budget | Categories |
+|--------|--------|------------|
+| 🏠 Basic Survival | ฿10,000 | Groceries & Convenience, Home & Rent, Utilities, Phone & Internet, Transport, Car & Fuel, Health, Insurance, Fees Interest & Tax, Parents, Family |
+| ✈️ Travelling | ฿5,000 | Travel |
+| ☕ Relax | ฿3,000 | Dining Out, Cafe, Food Delivery, Gifts & Events, Donations, Friends & Social, Shopping, Self-care, Fitness & Sport, Entertainment, Subscriptions, Software & Dev Tools, Gadgets, Learning |
+| 📈 Investment | ฿8,000 | None: money you invest counts as a transfer, not as spending |
+
+You can rename, add and delete all of them on the Categories page.
 
 ---
 

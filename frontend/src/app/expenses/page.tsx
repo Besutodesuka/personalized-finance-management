@@ -1,57 +1,54 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
-import { Expense, Wallet, Category } from '@/lib/types'
-import { fmt } from '@/lib/utils'
-import Modal from '@/components/Modal'
+import { Expense, Wallet, Category, Dashboard, SuggestionList } from '@/lib/types'
+import { fmt, monthName, today } from '@/lib/utils'
+import { useScreen } from '@/lib/screen'
+import CategorySuggestions from '@/components/CategorySuggestions'
+import ExpenseForm, { TAGS } from '@/components/ExpenseForm'
+import LimitNotice from '@/components/LimitNotice'
 import WalletTag from '@/components/WalletTag'
-
-type ModalState =
-  | { open: false }
-  | { open: true; mode: 'add'; type: 'planned' | 'unexpected' }
-  | { open: true; mode: 'edit'; expense: Expense }
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [wallets, setWallets] = useState<Wallet[]>([])
   const [categories, setCategories] = useState<Category[]>([])
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7))
-  const [modal, setModal] = useState<ModalState>({ open: false })
-  const [selectedWalletId, setSelectedWalletId] = useState('')
+  const [month, setMonth] = useState(today().slice(0, 7))
+  const [dashboard, setDashboard] = useState<Dashboard | null>(null)
+  const [form, setForm] = useState<{ expense?: Expense } | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [found, setFound] = useState<SuggestionList | null>(null)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
 
   const load = useCallback(async (m: string) => {
-    const [e, w, c] = await Promise.all([
+    const [e, w, c, d] = await Promise.all([
       api.get<Expense[]>(`/expenses?month=${m}`),
       api.get<Wallet[]>('/wallets'),
       api.get<Category[]>('/categories'),
+      api.get<Dashboard>(`/dashboard?month=${m}`),
     ])
     setExpenses(e)
     setWallets(w)
     setCategories(c)
+    setDashboard(d)
   }, [])
 
   useEffect(() => { load(month) }, [month, load])
 
-  const closeModal = () => { setModal({ open: false }); setSelectedWalletId('') }
-
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const fd = new FormData(e.currentTarget)
-    const body = {
-      date: fd.get('date') as string,
-      description: fd.get('description') as string,
-      amount: parseFloat(fd.get('amount') as string),
-      wallet_id: fd.get('wallet_id') as string,
-      category_id: fd.get('category_id') as string,
-      type: modal.open && modal.mode === 'edit' ? modal.expense.type : (modal.open && modal.mode === 'add' ? modal.type : 'planned'),
+  const suggest = async () => {
+    setSearching(true)
+    setMessage('')
+    setError('')
+    try {
+      const r = await api.post<SuggestionList>('/expenses/suggestions', {})
+      if (r.suggestions.length) setFound(r)
+      else setMessage('Every expense already has a category.')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSearching(false)
     }
-    if (modal.open && modal.mode === 'edit') {
-      await api.put(`/expenses/${modal.expense.id}`, body)
-    } else {
-      await api.post('/expenses', body)
-    }
-    closeModal()
-    load(month)
   }
 
   const deleteExpense = async (id: string) => {
@@ -61,31 +58,50 @@ export default function ExpensesPage() {
   }
 
   const sorted = [...expenses].sort((a, b) => b.date.localeCompare(a.date))
-  const isEdit = modal.open && modal.mode === 'edit'
-  const editExp = isEdit ? (modal as { open: true; mode: 'edit'; expense: Expense }).expense : null
-  const modalType = modal.open && modal.mode === 'add' ? modal.type : (editExp?.type ?? 'planned')
-  const filteredCats = categories.filter((c) => !selectedWalletId || c.wallet_id === selectedWalletId)
+  useScreen({
+    page: 'expenses',
+    title: `Expenses, ${monthName(month, 'long')}`,
+    filters: { month },
+    rows: sorted.map((e) => ({
+      id: e.id, date: e.date, description: e.description, amount: e.amount,
+      category: categories.find((c) => c.id === e.category_id)?.name ?? null,
+      wallet: wallets.find((w) => w.id === e.wallet_id)?.name ?? null,
+      ...(e.type && { tag: e.type }),
+    })),
+  }, () => load(month))
+
+  if (found) {
+    return <CategorySuggestions found={found} categories={categories} onCancel={() => setFound(null)}
+                                onDone={(m) => { setFound(null); setMessage(m); load(month) }} />
+  }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Expenses</h1>
-        <div className="flex items-center gap-2">
-          <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="form-input w-auto" />
-          <button className="btn btn-secondary" onClick={() => { setSelectedWalletId(''); setModal({ open: true, mode: 'add', type: 'planned' }) }}>
-            + Planned
-          </button>
-          <button className="btn btn-primary" onClick={() => { setSelectedWalletId(''); setModal({ open: true, mode: 'add', type: 'unexpected' }) }}>
-            ⚡ Unexpected
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="month" className="sr-only">Month</label>
+          <input id="month" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="form-input !w-auto" />
+          <button className="btn btn-secondary" onClick={suggest} disabled={searching}>{searching ? 'Looking…' : 'Suggest categories'}</button>
+          <button className="btn btn-primary" onClick={() => setForm({})}>+ Add expense</button>
         </div>
       </div>
+
+      <LimitNotice items={dashboard?.over_limit} />
+
+      {searching && (
+        <p role="status" className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
+          Looking through all months for expenses without a category. The local AI can take a minute. Nothing changes yet.
+        </p>
+      )}
+      {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>}
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-gray-100 text-gray-500 text-left">
-              {['Date', 'Description', 'Category', 'Wallet', 'Type', 'Amount', ''].map((h) => (
+              {['Date', 'Description', 'Category', 'Wallet', 'Tag', 'Amount', ''].map((h) => (
                 <th key={h} className={`pb-3 font-medium ${h === 'Amount' ? 'text-right' : ''}`}>{h}</th>
               ))}
             </tr>
@@ -98,33 +114,24 @@ export default function ExpensesPage() {
               const w = wallets.find((ww) => ww.id === e.wallet_id)
               return (
                 <tr key={e.id} className="border-b border-gray-50 hover:bg-gray-50">
-                  <td className="py-3 pr-4">{e.date}</td>
-                  <td className="py-3 pr-4">{e.description}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap">{e.date}</td>
+                  <td className="py-3 pr-4 min-w-40">
+                    {e.description}
+                    {e.subscription_id && <span className="type-tag ml-1.5 whitespace-nowrap bg-amber-50 text-amber-800">subscription</span>}
+                  </td>
                   <td className="py-3 pr-4">{cat?.name ?? '—'}</td>
                   <td className="py-3 pr-4"><WalletTag wallet={w} /></td>
                   <td className="py-3 pr-4">
-                    <span
-                      className="type-tag"
-                      style={{
-                        background: e.type === 'unexpected' ? '#f59e0b22' : '#6366f122',
-                        color: e.type === 'unexpected' ? '#b45309' : '#4338ca',
-                      }}
-                    >
-                      {e.type}
-                    </span>
+                    {e.type && (
+                      <span className={`type-tag ${e.type === 'unexpected' ? 'bg-amber-50 text-amber-800' : 'bg-indigo-50 text-indigo-700'}`}>
+                        {TAGS[e.type]}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 pr-4 text-right font-medium">฿{fmt(e.amount)}</td>
                   <td className="py-3 flex gap-1 justify-end">
-                    <button
-                      className="btn-icon"
-                      onClick={() => {
-                        setSelectedWalletId(e.wallet_id)
-                        setModal({ open: true, mode: 'edit', expense: e })
-                      }}
-                    >
-                      ✏️
-                    </button>
-                    <button className="btn-icon" onClick={() => deleteExpense(e.id)}>🗑️</button>
+                    <button className="btn-icon" aria-label={`Edit expense ${e.description}`} onClick={() => setForm({ expense: e })}>✏️</button>
+                    <button className="btn-icon" aria-label={`Delete expense ${e.description}`} onClick={() => deleteExpense(e.id)}>🗑️</button>
                   </td>
                 </tr>
               )
@@ -133,84 +140,10 @@ export default function ExpensesPage() {
         </table>
       </div>
 
-      <Modal open={modal.open} onClose={closeModal}>
-        <h2 className="text-lg font-semibold mb-4">
-          {isEdit ? 'Edit Expense' : modalType === 'unexpected' ? '⚡ Unexpected Activity' : '+ Add Planned Expense'}
-        </h2>
-        <form onSubmit={submit}>
-          <div className="form-group">
-            <label className="form-label">Date</label>
-            <input
-              name="date"
-              type="date"
-              defaultValue={editExp?.date ?? new Date().toISOString().slice(0, 10)}
-              required
-              className="form-input"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Description</label>
-            <input
-              name="description"
-              type="text"
-              defaultValue={editExp?.description ?? ''}
-              placeholder="e.g. Starbucks latte"
-              required
-              autoFocus
-              className="form-input"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Amount (฿)</label>
-            <input
-              name="amount"
-              type="number"
-              defaultValue={editExp?.amount ?? ''}
-              placeholder="0"
-              min="0"
-              step="1"
-              required
-              className="form-input"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Wallet</label>
-            <select
-              name="wallet_id"
-              required
-              className="form-input"
-              defaultValue={editExp?.wallet_id ?? ''}
-              onChange={(e) => setSelectedWalletId(e.target.value)}
-            >
-              <option value="">— Select wallet —</option>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>{w.icon} {w.name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="form-group">
-            <label className="form-label">Category</label>
-            <select name="category_id" required className="form-input" defaultValue={editExp?.category_id ?? ''}>
-              <option value="">— Select category —</option>
-              {(isEdit
-                ? categories
-                : filteredCats
-              ).map((c) => {
-                const w = wallets.find((ww) => ww.id === c.wallet_id)
-                return (
-                  <option key={c.id} value={c.id}>
-                    {c.name}{isEdit || !selectedWalletId ? ` (${w?.name ?? ''})` : ''}
-                  </option>
-                )
-              })}
-            </select>
-          </div>
-          <div className="flex gap-2 justify-end mt-2">
-            <button type="button" className="btn btn-secondary" onClick={closeModal}>Cancel</button>
-            <button type="submit" className="btn btn-primary">{isEdit ? 'Update' : 'Save'}</button>
-          </div>
-        </form>
-      </Modal>
+      {form && (
+        <ExpenseForm expense={form.expense} wallets={wallets} categories={categories}
+                     onClose={() => setForm(null)} onSaved={() => { setForm(null); load(month) }} />
+      )}
     </div>
   )
 }

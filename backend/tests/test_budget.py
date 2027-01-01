@@ -1,0 +1,194 @@
+"""R21 starting categories, R22 one page for wallets and categories, R23 optional tag, R24 a limit only informs."""
+import pytest
+
+import statement_parser
+from db import get_db, insert, new_id, update
+
+MONTH = "2026-12"
+
+
+@pytest.fixture
+def cats(client):
+    return {c["name"]: c for c in client.get("/api/categories").json()}
+
+
+def spend(client, category, amount, **more):
+    return client.post("/api/expenses", json={
+        "date": f"{MONTH}-05", "amount": amount, "description": "made up", "category_id": category["id"],
+        "wallet_id": category["wallet_id"]} | more).json()
+
+
+def board(client):
+    return client.get(f"/api/dashboard?month={MONTH}").json()
+
+
+def body(category, **change):
+    return {k: category[k] for k in ("name", "wallet_id", "type", "budget")} | change
+
+
+# --- R21 ---
+
+APPROVED = {
+    "Groceries & Convenience", "Dining Out", "Cafe", "Food Delivery", "Home & Rent", "Utilities", "Phone & Internet",
+    "Transport", "Car & Fuel", "Health", "Insurance", "Fees Interest & Tax", "Parents", "Family", "Gifts & Events",
+    "Donations", "Friends & Social", "Shopping", "Self-care", "Fitness & Sport", "Entertainment", "Subscriptions",
+    "Software & Dev Tools", "Gadgets", "Learning", "Travel"}
+
+
+def test_a_new_database_starts_with_the_approved_categories(client, cats):
+    assert set(cats) == APPROVED
+    wallets = {w["id"] for w in client.get("/api/wallets").json()}
+    assert all(c["wallet_id"] in wallets for c in cats.values())
+    assert all(c["type"] is None and c["budget"] is None for c in cats.values())
+
+
+def test_eating_is_one_group_on_the_overview(client, cats):
+    for name in ("Groceries & Convenience", "Dining Out", "Cafe", "Food Delivery"):
+        spend(client, cats[name], 10)
+    spend(client, cats["Travel"], 5)
+    types = {t["type"]: t["amount"] for t in client.get("/api/overview?round=2026-12").json()["by_type"]}
+    assert types == {"Food": 40, "Travel": 5}
+
+
+@pytest.mark.parametrize("text, name", [
+    ("7-ELEVEN", "Groceries & Convenience"), ("AGODA", "Travel"), ("THAI AIRWAYS", "Travel"), ("AIS 5G", "Phone & Internet"),
+    ("MEA", "Utilities"), ("PTT STATION", "Car & Fuel"), ("BTS", "Transport"), ("LINE MAN", "Food Delivery"),
+    ("GRABFOOD", "Food Delivery"), ("GRABTAXI", "Transport"), ("NETFLIX", "Subscriptions"), ("STEAMGAMES.COM", "Entertainment"),
+])
+def test_known_shops_find_the_new_names(cats, text, name):
+    row = statement_parser.apply_rules([{"description": text}], list(cats.values()))[0]
+    assert row.get("category_id") == cats[name]["id"]
+
+
+@pytest.mark.parametrize("text, name", [
+    ("7-ELEVEN", "Groceries"), ("AGODA", "Hotel"), ("THAI AIRWAYS", "Flight"), ("AIS 5G", "Utilities"),
+    ("PTT STATION", "Transport"), ("LINE MAN", "Dining Out"), ("NETFLIX", "Entertainment"),
+])
+def test_known_shops_still_find_the_old_names(text, name):
+    """The live books keep the old names until the owner agrees to new ones."""
+    old = [{"id": n, "name": n, "wallet_id": "w"} for n in
+           ("Groceries", "Hotel", "Flight", "Utilities", "Transport", "Dining Out", "Entertainment")]
+    assert statement_parser.apply_rules([{"description": text}], old)[0].get("category_id") == name
+
+
+@pytest.mark.parametrize("name", ["Fees Interest & Tax", "Fees & Interest"])
+def test_card_interest_goes_to_the_fees_category(name):
+    from routers.statements import fees_category
+    assert fees_category([{"id": "x", "name": "Cafe"}, {"id": "f", "name": name}]) == "f"
+    assert fees_category([{"id": "x", "name": "Cafe"}]) is None
+
+
+# --- R22 ---
+
+def test_a_category_that_changes_wallet_takes_its_expenses_along(client, cats):
+    old, new = cats["Cafe"]["wallet_id"], cats["Travel"]["wallet_id"]
+    follows = spend(client, cats["Cafe"], 10)
+    elsewhere = spend(client, cats["Cafe"], 20, wallet_id="another wallet")
+    client.put(f"/api/categories/{cats['Cafe']['id']}", json=body(cats["Cafe"], wallet_id=new))
+    where = {e["id"]: e["wallet_id"] for e in client.get("/api/expenses").json()}
+    assert old != new
+    assert (where[follows["id"]], where[elsewhere["id"]]) == (new, "another wallet")
+
+
+@pytest.mark.parametrize("name, spend_type, shown", [
+    ("Gadgets", "Gadgets", "Renamed"),     # it was its own group
+    ("Gadgets", None, "Renamed"),
+    ("Cafe", "Food", "Food"),              # it stays in the group it belongs to
+    ("Parents", "Parents", "Parents"),     # the salary split looks for this name
+])
+def test_a_renamed_category_shows_its_new_name(client, cats, name, spend_type, shown):
+    with get_db() as conn:
+        update(conn, "categories", cats[name]["id"], {"spend_type": spend_type})
+    spend(client, cats[name], 10)
+    client.put(f"/api/categories/{cats[name]['id']}", json=body(cats[name], name="Renamed"))
+    assert client.get("/api/overview?round=2026-12").json()["by_type"][0]["type"] == shown
+
+
+def test_the_expenses_of_a_deleted_category_stay(client, cats):
+    kept = spend(client, cats["Cafe"], 10)
+    client.delete(f"/api/categories/{cats['Cafe']['id']}")
+    assert [e["id"] for e in client.get("/api/expenses").json()] == [kept["id"]]
+    assert board(client)["total_spent"] == 10
+
+
+# --- R23 ---
+
+def test_the_tag_is_empty_unless_the_owner_sets_it(client, cats):
+    assert spend(client, cats["Cafe"], 10)["type"] is None
+    assert spend(client, cats["Cafe"], 10, type="unexpected")["type"] == "unexpected"
+    assert board(client)["unexpected_count"] == 1
+    made = client.post("/api/categories", json={"name": "Pets", "wallet_id": cats["Cafe"]["wallet_id"]}).json()
+    assert (made["type"], made["budget"]) == (None, None)
+
+
+def test_an_unknown_tag_is_refused(client, cats):
+    resp = client.post("/api/expenses", json={"date": f"{MONTH}-05", "amount": 1, "description": "x", "type": "maybe",
+                                              "category_id": cats["Cafe"]["id"], "wallet_id": cats["Cafe"]["wallet_id"]})
+    assert resp.status_code == 422
+
+
+def test_saved_tags_stay_when_the_app_is_updated(client, cats):
+    import db
+    old = spend(client, cats["Cafe"], 10, type="planned")
+    db.migrate_schema()
+    assert [e["type"] for e in client.get("/api/expenses").json() if e["id"] == old["id"]] == ["planned"]
+
+
+# --- R24 ---
+
+def test_a_passed_limit_is_named_and_blocks_nothing(client, cats):
+    cafe = cats["Cafe"]
+    wallet = next(w for w in client.get("/api/wallets").json() if w["id"] == cafe["wallet_id"])
+    client.put(f"/api/wallets/{wallet['id']}", json=wallet | {"budget": 100})
+    client.put(f"/api/categories/{cafe['id']}", json=body(cafe, budget=50))
+    spend(client, cafe, 50)
+    assert board(client)["over_limit"] == []  # reaching the limit is not passing it
+    spend(client, cafe, 70.5)
+    assert board(client)["over_limit"] == [
+        {"kind": "wallet", "id": wallet["id"], "name": wallet["name"], "spent": 120.5, "budget": 100, "over": 20.5},
+        {"kind": "category", "id": cafe["id"], "name": "Cafe", "spent": 120.5, "budget": 50, "over": 70.5}]
+    assert spend(client, cafe, 1)["id"]
+
+
+def test_no_limit_is_never_passed(client, cats):
+    cafe = cats["Cafe"]
+    wallet = next(w for w in client.get("/api/wallets").json() if w["id"] == cafe["wallet_id"])
+    client.put(f"/api/wallets/{wallet['id']}", json=wallet | {"budget": 0})
+    spend(client, cafe, 9999)
+    assert board(client)["over_limit"] == []
+
+
+def test_the_board_shows_what_each_category_cost(client, cats):
+    spend(client, cats["Cafe"], 10.1)
+    spend(client, cats["Cafe"], 20.2)
+    spend(client, cats["Cafe"], 99, date="2026-11-30")
+    rows = {c["name"]: c for c in board(client)["category_breakdown"]}
+    assert set(rows) == APPROVED
+    assert rows["Cafe"] == {"category_id": cats["Cafe"]["id"], "name": "Cafe", "wallet_id": cats["Cafe"]["wallet_id"],
+                            "spent": 30.3, "budget": None}
+
+
+@pytest.mark.parametrize("budget", [0, -5])
+def test_a_category_limit_is_above_zero(client, cats, budget):
+    resp = client.put(f"/api/categories/{cats['Cafe']['id']}", json=body(cats["Cafe"], budget=budget))
+    assert resp.status_code == 422
+
+
+def test_an_existing_database_gains_the_limit_and_keeps_its_categories(tmp_path, monkeypatch):
+    import sqlite3
+    import db
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "old.db")
+    db.init_db()
+    with sqlite3.connect(tmp_path / "old.db") as c:
+        c.executescript("""
+            DROP TABLE categories;
+            CREATE TABLE categories (id TEXT PRIMARY KEY, name TEXT NOT NULL, wallet_id TEXT NOT NULL,
+              type TEXT DEFAULT 'daily', spend_type TEXT);
+            INSERT INTO wallets (id, name, budget) VALUES ('w', 'Mine', 1);
+            INSERT INTO categories VALUES ('c', 'Groceries', 'w', 'daily', 'Food');""")
+    db.migrate_schema()
+    db.migrate_schema()
+    db.seed_defaults()
+    with db.get_db() as conn:
+        assert [dict(r) for r in conn.execute("SELECT * FROM categories")] == [
+            {"id": "c", "name": "Groceries", "wallet_id": "w", "type": "daily", "spend_type": "Food", "budget": None}]

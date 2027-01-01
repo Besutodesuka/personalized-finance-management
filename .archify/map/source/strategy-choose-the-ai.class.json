@@ -1,0 +1,251 @@
+{
+ "schema_version": 1,
+ "diagram_type": "class",
+ "meta": {
+  "title": "Strategy: choose the AI",
+  "locale": "en",
+  "output": "strategy-choose-the-ai.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "types": [
+  {
+   "id": "client",
+   "label": "Client: statement_ai",
+   "kind": "class",
+   "sublabel": "Asks, never picks a server",
+   "methods": [
+    {
+     "name": "read_card",
+     "parameters": "text, categories, provider",
+     "returns": "summary, lines",
+     "visibility": "public"
+    },
+    {
+     "name": "classify_bank",
+     "parameters": "rows, categories, provider",
+     "returns": "decisions",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/statement_ai.py",
+     "line": 77,
+     "end_line": 100
+    },
+    {
+     "path": "backend/statement_ai.py",
+     "line": 126,
+     "end_line": 150
+    }
+   ]
+  },
+  {
+   "id": "context",
+   "label": "Context: complete()",
+   "kind": "class",
+   "sublabel": "Picks one by name",
+   "methods": [
+    {
+     "name": "complete",
+     "parameters": "system, user, schema, on_text, provider",
+     "returns": "dict",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 29,
+     "end_line": 32
+    }
+   ],
+   "detail": "`complete` looks the name up in a small dict and calls that function."
+  },
+  {
+   "id": "contract",
+   "label": "Contract: same signature",
+   "kind": "interface",
+   "sublabel": "Text in, JSON out",
+   "methods": [
+    {
+     "name": "call",
+     "parameters": "system, user, schema, on_text",
+     "returns": "dict",
+     "visibility": "public"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 35,
+     "end_line": 35
+    },
+    {
+     "path": "backend/ai_provider.py",
+     "line": 88,
+     "end_line": 88
+    }
+   ],
+   "detail": "Implicit: no class declares it. `_claude` and `_local` only share the same arguments and result."
+  },
+  {
+   "id": "claude",
+   "label": "Strategy: _claude()",
+   "kind": "class",
+   "sublabel": "Also an Adapter: Claude Code CLI",
+   "attributes": [
+    {
+     "name": "CLAUDE_TIMEOUT",
+     "type": "420 s"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 35,
+     "end_line": 85
+    }
+   ],
+   "detail": "`_claude` starts the CLI, reads its event stream and returns `structured_output`."
+  },
+  {
+   "id": "local",
+   "label": "Strategy: _local()",
+   "kind": "class",
+   "sublabel": "Also an Adapter: OpenAI-format server",
+   "attributes": [
+    {
+     "name": "LOCAL_TIMEOUT",
+     "type": "900 s"
+    }
+   ],
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 88,
+     "end_line": 118
+    },
+    {
+     "path": "backend/ai_provider.py",
+     "line": 121,
+     "end_line": 135
+    }
+   ],
+   "detail": "`_local` streams `/v1/chat/completions` and parses the text as JSON."
+  },
+  {
+   "id": "error",
+   "label": "Failure: AIError",
+   "kind": "class",
+   "sublabel": "The one failure callers handle",
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 25,
+     "end_line": 26
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "asks",
+   "from": "client",
+   "to": "context",
+   "kind": "dependency",
+   "label": "asks once",
+   "citations": [
+    {
+     "path": "backend/statement_ai.py",
+     "line": 100,
+     "end_line": 100
+    },
+    {
+     "path": "backend/statement_ai.py",
+     "line": 150,
+     "end_line": 150
+    }
+   ]
+  },
+  {
+   "id": "picks",
+   "from": "context",
+   "to": "contract",
+   "kind": "dependency",
+   "label": "calls by name",
+   "citations": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 32,
+     "end_line": 32
+    }
+   ]
+  },
+  {
+   "id": "is_claude",
+   "from": "claude",
+   "to": "contract",
+   "kind": "realization"
+  },
+  {
+   "id": "is_local",
+   "from": "local",
+   "to": "contract",
+   "kind": "realization"
+  },
+  {
+   "id": "raises",
+   "from": "context",
+   "to": "error",
+   "kind": "dependency",
+   "label": "failure passes through",
+   "detail": "`complete` has no fallback: the chosen function's `AIError` reaches the caller.",
+   "citations": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 25,
+     "end_line": 25
+    },
+    {
+     "path": "backend/ai_provider.py",
+     "line": 29,
+     "end_line": 32
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "The owner chooses, for each PDF, whether its text goes to Claude or stays on this Mac.",
+    "Each server speaks its own protocol; the statement code sees one dict."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Write a function with the same four arguments. Return a dict; raise AIError on failure.",
+    "Register it in three places in ai_provider.py: PROVIDERS, the dict in complete(), and available().",
+    "statements/page.tsx has a privacy sentence for 'claude' only. Add one if the new server is not on this Mac."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "No type checks the contract: a wrong signature fails only when that provider is used.",
+    "The chat does not come through here. chat.py always calls the local server itself."
+   ]
+  }
+ ]
+}

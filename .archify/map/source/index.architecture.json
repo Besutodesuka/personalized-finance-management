@@ -1,0 +1,387 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Expense app: its design patterns",
+  "locale": "en",
+  "output": "index.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "2ad8683253e02cc9e51f251b7c9d3523aa7067b3",
+   "link_mode": "local-only"
+  }
+ },
+ "layout": {
+  "mode": "grid"
+ },
+ "components": [
+  {
+   "id": "proxy",
+   "type": "frontend",
+   "icon": "globe",
+   "label": "One address everywhere",
+   "sublabel": "Proxy: next.config.ts",
+   "row": 1,
+   "col": 0,
+   "sources": [
+    {
+     "path": "frontend/next.config.ts",
+     "line": 6,
+     "end_line": 8
+    }
+   ]
+  },
+  {
+   "id": "root",
+   "type": "backend",
+   "icon": "server",
+   "label": "Wire the backend",
+   "sublabel": "Composition root: main.py",
+   "row": 1,
+   "col": 1,
+   "sources": [
+    {
+     "path": "backend/main.py",
+     "line": 24,
+     "end_line": 41
+    }
+   ]
+  },
+  {
+   "id": "command",
+   "type": "backend",
+   "icon": "bot",
+   "label": "Let an AI act",
+   "sublabel": "Command: tools.py",
+   "row": 0,
+   "col": 1,
+   "sources": [
+    {
+     "path": "backend/tools.py",
+     "line": 55,
+     "end_line": 66
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "command-chat-tools.html",
+     "label": "Command: open the roles",
+     "diagram_type": "sequence"
+    }
+   ]
+  },
+  {
+   "id": "uow",
+   "type": "database",
+   "icon": "database",
+   "label": "Save all or nothing",
+   "sublabel": "Unit of Work: db.py",
+   "row": 0,
+   "col": 2,
+   "sources": [
+    {
+     "path": "backend/db.py",
+     "line": 22,
+     "end_line": 37
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "unit-of-work-save.html",
+     "label": "Unit of Work: open the roles",
+     "diagram_type": "class"
+    }
+   ]
+  },
+  {
+   "id": "async",
+   "type": "backend",
+   "icon": "clock",
+   "label": "Read PDFs in background",
+   "sublabel": "Async + Observer: statements.py",
+   "row": 1,
+   "col": 2,
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 271,
+     "end_line": 271
+    },
+    {
+     "path": "backend/routers/statements.py",
+     "line": 110,
+     "end_line": 116
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "async-read-a-pdf.html",
+     "label": "Async + Observer: open the roles",
+     "diagram_type": "sequence"
+    }
+   ]
+  },
+  {
+   "id": "subs",
+   "type": "backend",
+   "icon": "bookmark",
+   "label": "Find subscriptions",
+   "sublabel": "Pipeline: recurring.py",
+   "row": 0,
+   "col": 3,
+   "sources": [
+    {
+     "path": "backend/recurring.py",
+     "line": 42,
+     "end_line": 61
+    },
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 60,
+     "end_line": 75
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "pipeline-find-subscriptions.html",
+     "label": "Pipeline: open the roles",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "state",
+   "type": "database",
+   "icon": "flag",
+   "label": "Follow a statement",
+   "sublabel": "State: statements table",
+   "row": 1,
+   "col": 3,
+   "sources": [
+    {
+     "path": "backend/db.py",
+     "line": 149,
+     "end_line": 149
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "state-statement-status.html",
+     "label": "State: open the roles",
+     "diagram_type": "lifecycle"
+    }
+   ]
+  },
+  {
+   "id": "chain",
+   "type": "backend",
+   "icon": "filter",
+   "label": "Decide what a row is",
+   "sublabel": "Chain: _read_bank()",
+   "row": 2,
+   "col": 2,
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 149,
+     "end_line": 179
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "chain-decide-each-row.html",
+     "label": "Chain: open the roles",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "strategy",
+   "type": "external",
+   "icon": "ai",
+   "label": "Choose the AI",
+   "sublabel": "Strategy + Adapter: ai_provider.py",
+   "row": 2,
+   "col": 3,
+   "sources": [
+    {
+     "path": "backend/ai_provider.py",
+     "line": 29,
+     "end_line": 32
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "strategy-choose-the-ai.html",
+     "label": "Strategy + Adapter: open the roles",
+     "diagram_type": "class"
+    }
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "o2",
+   "from": "proxy",
+   "to": "root",
+   "label": "forwards",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/next.config.ts",
+     "line": 7,
+     "end_line": 7
+    }
+   ]
+  },
+  {
+   "id": "o3",
+   "from": "root",
+   "to": "command",
+   "label": "chat message",
+   "citations": [
+    {
+     "path": "backend/main.py",
+     "line": 39,
+     "end_line": 41
+    }
+   ]
+  },
+  {
+   "id": "o4",
+   "from": "root",
+   "to": "async",
+   "label": "PDF",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/main.py",
+     "line": 39,
+     "end_line": 41
+    }
+   ]
+  },
+  {
+   "id": "o5",
+   "from": "async",
+   "to": "state",
+   "label": "moves status",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  },
+  {
+   "id": "o6",
+   "from": "async",
+   "to": "chain",
+   "label": "bank rows",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 190,
+     "end_line": 190
+    }
+   ]
+  },
+  {
+   "id": "o7",
+   "from": "async",
+   "to": "strategy",
+   "label": "card text",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 188,
+     "end_line": 188
+    }
+   ]
+  },
+  {
+   "id": "o8",
+   "from": "chain",
+   "to": "strategy",
+   "label": "open rows",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 165,
+     "end_line": 165
+    },
+    {
+     "path": "backend/statement_ai.py",
+     "line": 150,
+     "end_line": 150
+    }
+   ]
+  },
+  {
+   "id": "o9",
+   "from": "command",
+   "to": "uow",
+   "label": "writes",
+   "citations": [
+    {
+     "path": "backend/changes.py",
+     "line": 41,
+     "end_line": 43
+    }
+   ]
+  },
+  {
+   "id": "o11",
+   "from": "subs",
+   "to": "uow",
+   "label": "tags",
+   "citations": [
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 101,
+     "end_line": 104
+    }
+   ]
+  },
+  {
+   "id": "o10",
+   "from": "async",
+   "to": "uow",
+   "label": "writes",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 211,
+     "end_line": 211
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Start here",
+   "items": [
+    "Click a box to see which code plays each role. Boxes without a page: Proxy, Composition root.",
+    "Another AI server: Choose the AI.",
+    "A row lands in the wrong category: Decide what a row is.",
+    "A subscription is not found: Find subscriptions.",
+    "A new thing the chat can do: Let an AI act."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Looks like, but is not",
+   "items": [
+    "Repository: insert() and update() only build SQL. Every router still writes its own queries.",
+    "Strategy in the chat: it always calls the local server, whatever AI you chose for statements.",
+    "Facade: most pages use lib/api.ts, but the chat stream, downloads and page images only take its BASE address.",
+    "State classes: only a status column with guards."
+   ]
+  }
+ ]
+}
