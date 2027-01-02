@@ -1,0 +1,376 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Gate: connect iMessage with a click",
+  "locale": "en",
+  "output": "connect-imessage.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "lanes": [
+  {
+   "id": "you",
+   "label": "You"
+  },
+  {
+   "id": "app",
+   "label": "The app"
+  },
+  {
+   "id": "mac",
+   "label": "Reader on the Mac"
+  },
+  {
+   "id": "EX",
+   "label": "What the page says when stuck",
+   "variant": "exception"
+  }
+ ],
+ "mainPath": [
+  "click",
+  "prepare",
+  "try",
+  "switch",
+  "again",
+  "read",
+  "connected"
+ ],
+ "nodes": [
+  {
+   "id": "click",
+   "lane": "you",
+   "col": 0,
+   "type": "frontend",
+   "icon": "mobile",
+   "label": "Connect iMessage",
+   "sublabel": "On the Statements page",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 89,
+     "end_line": 89
+    }
+   ]
+  },
+  {
+   "id": "prepare",
+   "lane": "app",
+   "col": 0,
+   "type": "backend",
+   "icon": "tool",
+   "label": "connect()",
+   "sublabel": "Builds the reader",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 88,
+     "end_line": 103
+    },
+    {
+     "path": "backend/card_reader.py",
+     "line": 24,
+     "end_line": 35
+    }
+   ],
+   "detail": "Built again only when its source changed. Another website that presses the button gets 403."
+  },
+  {
+   "id": "try",
+   "lane": "mac",
+   "col": 1,
+   "type": "backend",
+   "icon": "key",
+   "label": "Try to open Messages",
+   "sublabel": "macOS refuses at first",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 14,
+     "end_line": 15
+    }
+   ]
+  },
+  {
+   "id": "switch",
+   "lane": "you",
+   "col": 2,
+   "type": "external",
+   "icon": "lock",
+   "label": "Turn on the switch",
+   "sublabel": "On the Mac, only by you",
+   "sources": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 49,
+     "end_line": 53
+    }
+   ],
+   "detail": "`ask_for_access` opens System Settings and Finder. macOS lets no program turn the switch on."
+  },
+  {
+   "id": "again",
+   "lane": "app",
+   "col": 3,
+   "type": "backend",
+   "icon": "sync",
+   "label": "Notice it by itself",
+   "sublabel": "Tries every 4 seconds",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 20,
+     "end_line": 23
+    }
+   ]
+  },
+  {
+   "id": "read",
+   "lane": "mac",
+   "col": 4,
+   "type": "backend",
+   "icon": "mail",
+   "label": "Read all card SMS",
+   "sublabel": "Old ones too",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 21,
+     "end_line": 23
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "pipeline-card-messages.html",
+     "label": "How each SMS gets into the books",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "connected",
+   "lane": "you",
+   "col": 5,
+   "type": "frontend",
+   "icon": "success",
+   "label": "Connected",
+   "sublabel": "Last read, and how many",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 81,
+     "end_line": 81
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "lane": "app",
+   "col": 5,
+   "type": "backend",
+   "icon": "clock",
+   "label": "While the app runs",
+   "sublabel": "At start, then every 5 min",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ]
+  },
+  {
+   "id": "unfinished",
+   "lane": "EX",
+   "col": 1,
+   "type": "security",
+   "icon": "waiting",
+   "label": "One step is left",
+   "sublabel": "From an iPhone: go to the Mac",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 59,
+     "end_line": 59
+    }
+   ]
+  },
+  {
+   "id": "nochat",
+   "lane": "EX",
+   "col": 4,
+   "type": "security",
+   "icon": "mail",
+   "label": "No BANGKOKBANK SMS",
+   "sublabel": "Shows how to get them",
+   "sources": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 70,
+     "end_line": 70
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "from": "click",
+   "to": "prepare",
+   "label": "click",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 38,
+     "end_line": 38
+    }
+   ]
+  },
+  {
+   "id": "p2",
+   "from": "prepare",
+   "to": "try",
+   "label": "start it",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 45,
+     "end_line": 45
+    }
+   ]
+  },
+  {
+   "id": "p3",
+   "from": "try",
+   "to": "switch",
+   "label": "open Settings",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 101,
+     "end_line": 102
+    }
+   ]
+  },
+  {
+   "id": "p4",
+   "from": "switch",
+   "to": "again",
+   "label": "turned on",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "frontend/src/components/CardMessages.tsx",
+     "line": 20,
+     "end_line": 23
+    }
+   ]
+  },
+  {
+   "id": "p5",
+   "from": "again",
+   "to": "read",
+   "label": "allowed",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 73,
+     "end_line": 73
+    }
+   ]
+  },
+  {
+   "id": "p6",
+   "from": "read",
+   "to": "connected",
+   "label": "purchases added",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 82,
+     "end_line": 82
+    }
+   ]
+  },
+  {
+   "id": "p7",
+   "from": "start",
+   "to": "read",
+   "label": "read again",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ]
+  },
+  {
+   "id": "p8",
+   "from": "try",
+   "to": "unfinished",
+   "label": "not yet",
+   "role": "error",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 15,
+     "end_line": 15
+    }
+   ]
+  },
+  {
+   "id": "p9",
+   "from": "read",
+   "to": "nochat",
+   "label": "none found",
+   "role": "error",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 49,
+     "end_line": 49
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "Full Disk Access is a decision of the owner. The app can only show the switch and wait.",
+    "Only this small program gets the right, not the app, a terminal or an AI."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "The words on the page: CardMessages.tsx.",
+    "What macOS is asked to open: ask_for_access() in card_reader.py."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "A change to read_card_messages.swift builds it again, and macOS then wants the switch turned off and on.",
+    "Disconnect stops the reading and keeps the expenses. The switch in System Settings stays until you turn it off.",
+    "macOS 27.3 can limit some apps to chosen folders. If the Mac offers it, choose only Messages."
+   ]
+  }
+ ]
+}

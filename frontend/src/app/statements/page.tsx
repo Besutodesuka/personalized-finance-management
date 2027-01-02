@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import CardMessages from '@/components/CardMessages'
 import StatementReview from '@/components/StatementReview'
 import { api } from '@/lib/api'
 import { useScreen } from '@/lib/screen'
@@ -176,6 +177,8 @@ export default function StatementsPage() {
           {provider === 'claude' && 'Claude receives the text of the transactions. A card statement also contains your printed name and address. Long account numbers are cut to their last 4 digits.'}
         </p>
       </form>
+
+      <CardMessages />
 
       <section className="card">
         <h2 className="font-semibold">Uploaded</h2>

@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "0e86ea5db5b7bb776c5ed33db3808b63b66c71d8",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -22,8 +22,8 @@
    "sources": [
     {
      "path": "frontend/src/app/statements/page.tsx",
-     "line": 67,
-     "end_line": 72
+     "line": 68,
+     "end_line": 73
     }
    ]
   },
@@ -98,8 +98,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 157,
-     "end_line": 157
+     "line": 165,
+     "end_line": 165
     }
    ]
   }
@@ -132,8 +132,8 @@
    "citations": [
     {
      "path": "frontend/src/app/statements/page.tsx",
-     "line": 94,
-     "end_line": 94
+     "line": 95,
+     "end_line": 95
     }
    ]
   },
@@ -230,8 +230,8 @@
    "citations": [
     {
      "path": "frontend/src/app/statements/page.tsx",
-     "line": 70,
-     "end_line": 70
+     "line": 71,
+     "end_line": 71
     }
    ]
   },
@@ -308,8 +308,8 @@
    "citations": [
     {
      "path": "frontend/src/app/statements/page.tsx",
-     "line": 69,
-     "end_line": 69
+     "line": 70,
+     "end_line": 70
     }
    ]
   }

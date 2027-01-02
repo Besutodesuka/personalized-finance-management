@@ -95,7 +95,7 @@ Outcome and constraints only, no design.
 | R30 | An expense that comes from a credit card bill is labelled as such, in the overview and wherever single expenses are listed. | `[CONFIRMED]` | Owner, 2027-01-01 |
 | R31 | The master wallet has no refill, no add and no subtract. Its balance follows only from the items in the app: adding, changing or deleting an item changes it. | `[CONFIRMED]` the rule; `[DRAFT]` which items count, below | Owner, 2027-01-01 |
 | R32 | The owner chooses from a wallet which categories belong to it. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
-| R35 | Credit card purchases reach the books from the bank's SMS, before the bill is out. The Mac reads them from Messages, old ones too, without work for the owner. | `[CONFIRMED]` reading them on the Mac, not with screenshots or a shortcut on the iPhone; `[DRAFT]` the details below | Owner, 2027-01-01 |
+| R35 | Credit card purchases reach the books from the bank's SMS, before the bill is out. The Mac reads them from Messages, old ones too, without work for the owner. | `[CONFIRMED]` reading them on the Mac, not with screenshots or a shortcut on the iPhone; `[CONFIRMED]` turned on with one button in the app; `[DRAFT]` the details below | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -124,7 +124,10 @@ How card messages work (R35, `[DRAFT]`):
 - A message counts once, also after the owner deleted its expense.
 - Only messages from the first day of the oldest statement on are added, so that no month holds card purchases alone. An older statement brings in older messages.
 - The bill is the complete record. When it is imported, its line takes the place of the message: the same amount, at most 3 days apart. The first part of an installment takes the place of the full price. The category goes along. A message without a line on the bill stays, and the app says how many there are.
-- The program needs the SMS on the Mac: Messages in iCloud, or Text Message Forwarding on the iPhone.
+- The owner turns it on with one button, Connect iMessage, on the Statements page. The app builds the program and opens System Settings on the Mac. The owner turns on Full Disk Access for it there, which macOS lets no program do. The page notices it by itself. Disconnect stops the reading; the expenses stay.
+- The app starts the program when the app starts, and every 5 minutes while it runs. Nothing runs while the app is off. Each time, all messages are read again and only new purchases are added.
+- The button takes no input, and neither another website nor the AI chat can press it.
+- The program needs the SMS on the Mac: Messages in iCloud, or Text Message Forwarding on the iPhone. When there are none, the page says how to turn these on.
 
 **Acceptance criteria for the first slice:**
 
@@ -185,6 +188,10 @@ How card messages work (R35, `[DRAFT]`):
 | R35 | A message "ท่านใช้บัตร X-1234@SHOP 1,250.00บ. 20/12/26 12:19 น." | An expense of 1,250 baht at SHOP on 20 December 2026, labelled "Credit card", in the round that closes on 18 January |
 | R35 | The same messages are read again every few minutes | Nothing is added twice, and an expense the owner deleted does not come back |
 | R35 | A message with a code, a balance or 0.00 baht | Nothing is stored |
+| R35 | Connect iMessage is pressed for the first time | System Settings opens on the Mac, and the page says which switch to turn on |
+| R35 | The switch is turned on | Without another click, the page shows how many purchases were found |
+| R35 | There is no SMS of the bank on the Mac | The page says how to get them there |
+| R35 | Disconnect is pressed | Messages is not read any more, and the expenses stay |
 | R35 | A card purchase from a message | The master wallet does not change |
 | R35 | The card bill arrives with the same purchases | Each counts once, with the category it had |
 | R35 | The bill turns a purchase into an installment | The first part replaces the full price |
@@ -341,3 +348,4 @@ How card messages work (R35, `[DRAFT]`):
 | 2027-01-01 | Added R33: the budget page and the page of wallets and categories became one page, called Wallet. The daily average of a past month was divided by today's date, and now by the days of that month. |
 | 2027-01-01 | Added R34: the master wallet starts from what the account held before its first bank statement. It started at 0 before, so the total was too low by that amount. |
 | 2027-01-01 | Added R35: card purchases from the bank's SMS, read on the Mac. Q10 is answered. |
+| 2027-01-01 | R35: turned on with the Connect iMessage button instead of a command. The app starts the reader itself, so no background service is left. |

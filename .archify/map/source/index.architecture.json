@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "0e86ea5db5b7bb776c5ed33db3808b63b66c71d8",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
    "link_mode": "local-only"
   }
  },
@@ -43,8 +43,8 @@
    "sources": [
     {
      "path": "backend/main.py",
-     "line": 25,
-     "end_line": 42
+     "line": 34,
+     "end_line": 51
     }
    ]
   },
@@ -182,8 +182,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 157,
-     "end_line": 157
+     "line": 165,
+     "end_line": 165
     }
    ],
    "drilldowns": [
@@ -213,6 +213,29 @@
     {
      "href": "chain-decide-each-row.html",
      "label": "Chain: open the roles",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "sms",
+   "type": "external",
+   "icon": "mail",
+   "label": "Read card SMS",
+   "sublabel": "Pipeline: read_card_messages.swift",
+   "row": 2,
+   "col": 0,
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 21,
+     "end_line": 23
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "pipeline-card-messages.html",
+     "label": "Pipeline: open the roles",
      "diagram_type": "workflow"
     }
    ]
@@ -264,8 +287,8 @@
    "citations": [
     {
      "path": "backend/main.py",
-     "line": 40,
-     "end_line": 42
+     "line": 49,
+     "end_line": 51
     }
    ]
   },
@@ -278,8 +301,8 @@
    "citations": [
     {
      "path": "backend/main.py",
-     "line": 40,
-     "end_line": 42
+     "line": 49,
+     "end_line": 51
     }
    ]
   },
@@ -293,6 +316,19 @@
      "path": "backend/routers/expenses.py",
      "line": 83,
      "end_line": 83
+    }
+   ]
+  },
+  {
+   "id": "o13",
+   "from": "sms",
+   "to": "root",
+   "label": "purchases",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 46,
+     "end_line": 46
     }
    ]
   },

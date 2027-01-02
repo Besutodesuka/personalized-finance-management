@@ -1,0 +1,405 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "Pipeline: card SMS into the books",
+  "locale": "en",
+  "output": "pipeline-card-messages.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
+   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
+   "link_mode": "local-only"
+  },
+  "parentHref": "index.html"
+ },
+ "lanes": [
+  {
+   "id": "mac",
+   "label": "Reader on the Mac"
+  },
+  {
+   "id": "app",
+   "label": "The app"
+  },
+  {
+   "id": "books",
+   "label": "Your books"
+  },
+  {
+   "id": "EX",
+   "label": "Left out or stopped",
+   "variant": "exception"
+  }
+ ],
+ "mainPath": [
+  "start",
+  "sender",
+  "filter",
+  "new",
+  "category",
+  "expense"
+ ],
+ "nodes": [
+  {
+   "id": "start",
+   "lane": "app",
+   "col": 0,
+   "type": "backend",
+   "icon": "clock",
+   "label": "keep_reading()",
+   "sublabel": "At start, then every 5 min",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 113,
+     "end_line": 120
+    }
+   ],
+   "detail": "Nothing runs while the app is off. Each read takes all messages again."
+  },
+  {
+   "id": "sender",
+   "lane": "mac",
+   "col": 1,
+   "type": "backend",
+   "icon": "mail",
+   "label": "Read one sender",
+   "sublabel": "BANGKOKBANK, old and new",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 21,
+     "end_line": 23
+    }
+   ],
+   "detail": "Opens the database of Messages read-only and asks for this sender alone."
+  },
+  {
+   "id": "filter",
+   "lane": "mac",
+   "col": 2,
+   "type": "backend",
+   "icon": "filter",
+   "label": "Keep card purchases",
+   "sublabel": "Nothing else leaves",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 34,
+     "end_line": 34
+    }
+   ]
+  },
+  {
+   "id": "new",
+   "lane": "app",
+   "col": 3,
+   "type": "backend",
+   "icon": "search",
+   "label": "New to the books?",
+   "sublabel": "Each SMS counts once",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
+    },
+    {
+     "path": "backend/card_messages.py",
+     "line": 12,
+     "end_line": 20
+    }
+   ]
+  },
+  {
+   "id": "category",
+   "lane": "app",
+   "col": 4,
+   "type": "backend",
+   "icon": "brain",
+   "label": "Find the category",
+   "sublabel": "Last choice, then rules",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 49,
+     "end_line": 51
+    }
+   ]
+  },
+  {
+   "id": "bill",
+   "lane": "books",
+   "col": 3,
+   "type": "external",
+   "icon": "calendar",
+   "label": "Card bill imported",
+   "sublabel": "Once a month",
+   "sources": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 336,
+     "end_line": 336
+    }
+   ]
+  },
+  {
+   "id": "match",
+   "lane": "books",
+   "col": 4,
+   "type": "backend",
+   "icon": "sync",
+   "label": "on_bill()",
+   "sublabel": "Same price, 3 days apart",
+   "sources": [
+    {
+     "path": "backend/card_messages.py",
+     "line": 23,
+     "end_line": 40
+    }
+   ],
+   "detail": "The first part of an installment matches the full price. The category goes along."
+  },
+  {
+   "id": "expense",
+   "lane": "books",
+   "col": 5,
+   "type": "database",
+   "icon": "database",
+   "label": "Card expense",
+   "sublabel": "Counted once",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 52,
+     "end_line": 52
+    }
+   ]
+  },
+  {
+   "id": "denied",
+   "lane": "EX",
+   "col": 1,
+   "type": "security",
+   "icon": "lock",
+   "label": "Messages closed",
+   "sublabel": "Full Disk Access is off",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 15,
+     "end_line": 15
+    }
+   ],
+   "drilldowns": [
+    {
+     "href": "connect-imessage.html",
+     "label": "Connect with a click",
+     "diagram_type": "workflow"
+    }
+   ]
+  },
+  {
+   "id": "private",
+   "lane": "EX",
+   "col": 2,
+   "type": "security",
+   "icon": "stop",
+   "label": "Codes, balances",
+   "sublabel": "Dropped on the Mac",
+   "sources": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 45,
+     "end_line": 47
+    }
+   ]
+  },
+  {
+   "id": "known",
+   "lane": "EX",
+   "col": 3,
+   "type": "security",
+   "icon": "stop",
+   "label": "Skipped",
+   "sublabel": "Seen, or before the books",
+   "sources": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "c0",
+   "from": "start",
+   "to": "sender",
+   "label": "opens it",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 45,
+     "end_line": 45
+    }
+   ]
+  },
+  {
+   "id": "c1",
+   "from": "sender",
+   "to": "filter",
+   "label": "all its SMS",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 36,
+     "end_line": 36
+    }
+   ]
+  },
+  {
+   "id": "c2",
+   "from": "filter",
+   "to": "new",
+   "label": "on this Mac only",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/card_reader.py",
+     "line": 46,
+     "end_line": 46
+    }
+   ]
+  },
+  {
+   "id": "c4",
+   "from": "new",
+   "to": "category",
+   "label": "new",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 45,
+     "end_line": 45
+    }
+   ]
+  },
+  {
+   "id": "c5",
+   "from": "category",
+   "to": "expense",
+   "label": "save",
+   "variant": "emphasis",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 52,
+     "end_line": 52
+    }
+   ]
+  },
+  {
+   "id": "c6",
+   "from": "bill",
+   "to": "match",
+   "label": "its lines",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 336,
+     "end_line": 336
+    }
+   ]
+  },
+  {
+   "id": "c7",
+   "from": "match",
+   "to": "expense",
+   "label": "bill replaces SMS",
+   "citations": [
+    {
+     "path": "backend/routers/statements.py",
+     "line": 365,
+     "end_line": 365
+    }
+   ]
+  },
+  {
+   "id": "c8",
+   "from": "sender",
+   "to": "denied",
+   "label": "no right",
+   "role": "error",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 15,
+     "end_line": 15
+    }
+   ]
+  },
+  {
+   "id": "c9",
+   "from": "filter",
+   "to": "private",
+   "label": "not a purchase",
+   "role": "error",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/read_card_messages.swift",
+     "line": 45,
+     "end_line": 47
+    }
+   ]
+  },
+  {
+   "id": "c11",
+   "from": "new",
+   "to": "known",
+   "label": "no",
+   "role": "error",
+   "variant": "security",
+   "citations": [
+    {
+     "path": "backend/routers/card_reader.py",
+     "line": 40,
+     "end_line": 42
+    }
+   ]
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "Why it is here",
+   "items": [
+    "Card purchases show up weeks before the bill does.",
+    "The reader is a program of its own, so the app itself never gets the right to open Messages."
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "To change it",
+   "items": [
+    "Another bank: the sender and the pattern in read_card_messages.swift, then PURCHASE in card_messages.py. macOS then wants the switch turned on again.",
+    "How often it reads: EVERY in routers/card_reader.py."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Watch out",
+   "items": [
+    "A refund or a cancelled purchase has another text. It has not been seen yet and is left out.",
+    "The master wallet does not change: the card is paid later, from the bank account."
+   ]
+  }
+ ]
+}
