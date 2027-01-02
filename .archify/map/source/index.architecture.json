@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
+   "revision": "9e0e72612e153433de782251d38517e2118b8008",
    "link_mode": "local-only"
   }
  },
@@ -126,8 +126,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 279,
-     "end_line": 279
+     "line": 291,
+     "end_line": 291
     },
     {
      "path": "backend/routers/statements.py",
@@ -159,8 +159,8 @@
     },
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 78,
-     "end_line": 108
+     "line": 100,
+     "end_line": 128
     }
    ],
    "drilldowns": [
@@ -182,8 +182,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 174,
-     "end_line": 174
+     "line": 175,
+     "end_line": 175
     }
    ],
    "drilldowns": [
@@ -340,8 +340,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 219,
-     "end_line": 219
+     "line": 231,
+     "end_line": 231
     }
    ]
   },
@@ -354,8 +354,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 194,
-     "end_line": 194
+     "line": 201,
+     "end_line": 201
     }
    ]
   },
@@ -367,8 +367,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 192,
-     "end_line": 192
+     "line": 199,
+     "end_line": 199
     }
    ]
   },
@@ -412,8 +412,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 134,
-     "end_line": 137
+     "line": 155,
+     "end_line": 158
     }
    ]
   },
@@ -425,8 +425,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 219,
-     "end_line": 219
+     "line": 231,
+     "end_line": 231
     }
    ]
   }

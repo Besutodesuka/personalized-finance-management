@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
+   "revision": "9e0e72612e153433de782251d38517e2118b8008",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -22,8 +22,8 @@
    "sources": [
     {
      "path": "backend/routers/chat.py",
-     "line": 261,
-     "end_line": 349
+     "line": 260,
+     "end_line": 348
     }
    ]
   },
@@ -35,8 +35,8 @@
    "sources": [
     {
      "path": "backend/routers/chat.py",
-     "line": 295,
-     "end_line": 295
+     "line": 294,
+     "end_line": 294
     }
    ]
   },
@@ -78,8 +78,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 288,
-     "end_line": 288
+     "line": 287,
+     "end_line": 287
     }
    ]
   },
@@ -94,8 +94,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 310,
-     "end_line": 313
+     "line": 309,
+     "end_line": 312
     }
    ]
   },
@@ -109,8 +109,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 334,
-     "end_line": 334
+     "line": 333,
+     "end_line": 333
     }
    ]
   },
@@ -167,8 +167,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 338,
-     "end_line": 339
+     "line": 337,
+     "end_line": 338
     }
    ]
   },
@@ -182,8 +182,8 @@
    "citations": [
     {
      "path": "backend/routers/chat.py",
-     "line": 329,
-     "end_line": 331
+     "line": 328,
+     "end_line": 330
     }
    ]
   }

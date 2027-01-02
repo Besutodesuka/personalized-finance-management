@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
+   "revision": "9e0e72612e153433de782251d38517e2118b8008",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -35,13 +35,13 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 241,
-     "end_line": 280
+     "line": 253,
+     "end_line": 292
     },
     {
      "path": "backend/routers/statements.py",
-     "line": 284,
-     "end_line": 289
+     "line": 296,
+     "end_line": 301
     }
    ]
   },
@@ -53,8 +53,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 186,
-     "end_line": 230
+     "line": 193,
+     "end_line": 242
     }
    ]
   },
@@ -98,8 +98,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 174,
-     "end_line": 174
+     "line": 175,
+     "end_line": 175
     }
    ]
   }
@@ -146,8 +146,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 272,
-     "end_line": 275
+     "line": 284,
+     "end_line": 287
     }
    ]
   },
@@ -161,8 +161,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 279,
-     "end_line": 279
+     "line": 291,
+     "end_line": 291
     }
    ]
   },
@@ -176,8 +176,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 240,
-     "end_line": 240
+     "line": 252,
+     "end_line": 252
     }
    ]
   },
@@ -274,8 +274,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 221,
-     "end_line": 222
+     "line": 233,
+     "end_line": 234
     }
    ]
   },
@@ -289,13 +289,13 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 219,
-     "end_line": 219
+     "line": 231,
+     "end_line": 231
     },
     {
      "path": "backend/routers/statements.py",
-     "line": 230,
-     "end_line": 230
+     "line": 242,
+     "end_line": 242
     }
    ]
   },
