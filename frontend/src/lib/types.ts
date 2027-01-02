@@ -67,6 +67,8 @@ export interface Subscription {
     last_date: string | null
     last_amount: number | null
     price_changes: { date: string; from: number; to: number }[]
+    /** What was charged in each calendar month, 'YYYY-MM'. */
+    by_month: Record<string, number>
     /** Expected dates without a charge, although a statement for that day was read. */
     missed: string[]
     /** Expected dates that no statement covers, so nobody knows. */
@@ -398,6 +400,8 @@ export interface Overview {
   by_type: TypeSpend[]
   /** Largest first. Below 0 when more came back than was spent. */
   by_category: { category: string; amount: number }[]
+  /** `by_hand` was typed in or added in the chat: the app does not know how it was paid. */
+  by_payment: { mobile_banking: number; credit_card: number; by_hand: number }
   sources: Source[]
   previous_sources: Source[]
   previous_missing: string[]

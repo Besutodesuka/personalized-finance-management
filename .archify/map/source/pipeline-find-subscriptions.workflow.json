@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "9e0e72612e153433de782251d38517e2118b8008",
+   "revision": "2e0fc2cafacdf1896894749269f8859e293b5aab",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -159,7 +159,7 @@
     {
      "path": "backend/recurring.py",
      "line": 69,
-     "end_line": 98
+     "end_line": 102
     }
    ],
    "detail": "`history` calls a date missed only when a statement covers it."

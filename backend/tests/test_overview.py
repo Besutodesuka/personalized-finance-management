@@ -403,3 +403,19 @@ def test_r43_every_category_with_its_spending(client, book):
     assert view(client, "2026-12")["by_category"] == [
         {"category": "Dining Out", "amount": 300}, {"category": "Cafe", "amount": 50},
         {"category": "Uncategorized", "amount": 20}, {"category": "Shopping", "amount": -90}]
+
+
+# --- R44: mobile banking or credit card ---
+
+def test_r44_spending_by_how_it_was_paid(client, book):
+    book.spend("2026-11-25", 300, sid=book.card("2026-12-18", due=300))
+    book.spend("2026-12-05", 50, sid=book.bank("2026-12-31"), line_type=None)
+    book.spend("2026-12-06", 20, desc="slip")
+    book.spend("2026-12-07", 9, desc="typed by hand")
+    book.spend("2026-12-08", 400, desc="sms")
+    with get_db() as conn:
+        conn.execute("UPDATE expenses SET slip_ref='made-up-code' WHERE description='slip'")
+        conn.execute("UPDATE expenses SET card_last4='1234' WHERE description='sms'")
+    month = view(client, "2026-12")
+    assert month["by_payment"] == {"mobile_banking": 70, "credit_card": 700, "by_hand": 9}
+    assert sum(month["by_payment"].values()) == month["spent"]
