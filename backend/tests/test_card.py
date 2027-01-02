@@ -202,12 +202,12 @@ def test_r37_confirming_counts_the_older_charges_and_tags_the_next_one(client):
     assert {line["subscription"] for line in card(client, month="2026-10")["lines"]} == {"Flixbox"}
 
 
-def test_r37_a_subscription_with_older_charges_only_still_gets_a_wallet(client):
+def test_r37_a_subscription_with_older_charges_only_still_gets_a_category(client):
     statement("bank", "bank", "2026-12-20", "2026-12-31")
     send(client, *FLIX)
     confirm(client, candidates(client)[0])
     (sub,) = client.get("/api/subscriptions?today=2026-12-20").json()
-    assert sub["wallet_id"] in {w["id"] for w in client.get("/api/wallets").json()}
+    assert sub["category_id"] in {c["id"] for c in client.get("/api/categories").json() if c["name"] == "Subscriptions"}
 
 
 def test_r37_the_tag_moves_into_the_books_with_its_charge(client):

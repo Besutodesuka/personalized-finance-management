@@ -15,7 +15,7 @@ from pydantic import Field, ValidationError
 
 import changes
 import statement_parser
-from db import get_db, insert, row_to_dict, sql, update
+from db import get_db, insert, row_to_dict, sql, update, usual_category
 from models import Category, Expense, Income, InsuranceClaim, InsurancePolicy, Subscription, Wallet
 from payees import apply_remembered, expense_key, norm, remember
 from routers import (card, categories, dashboard, expenses, income, insurance, overview, statements, subscriptions, wallets)
@@ -183,12 +183,13 @@ def card_round(month: Optional[Month] = None) -> dict:
 
 @reads
 def budget_status(month: Optional[Month] = None) -> dict:
-    """The monthly limit of each wallet and category, what was spent in that calendar month and what is left. Without a month: this month."""
+    """The limit of the month (the owner's salary) and of each wallet and category, what was spent in that calendar month and what is left. Without a month: this month."""
     d = dashboard.get_dashboard(month)
 
     def line(name, spent, limit):
         return {"name": name, "spent": spent} | ({"limit": limit, "left": round(limit - spent, 2)} if limit else {})
-    return {"summary": f"Looked at the limits of {d['month']}", "month": d["month"], "total_spent": d["total_spent"],
+    return {"summary": f"Looked at the limits of {d['month']}", "month": d["month"], "monthly_limit": d["total_budget"],
+            "total_spent": d["total_spent"],
             "wallets": [line(w["wallet"]["name"], round(w["spent"], 2), w["budget"]) for w in d["wallet_breakdown"]],
             "categories": [line(c["name"], c["spent"], c["budget"]) for c in d["category_breakdown"] if c["spent"] or c["budget"]],
             "over_the_limit": [{k: o[k] for k in ("kind", "name", "over")} for o in d["over_limit"]]}
@@ -220,8 +221,9 @@ def list_income_and_transfers(month: Optional[Month] = None) -> dict:
 def list_subscriptions() -> dict:
     """Every subscription with its id, price, total paid, price changes and missed charges."""
     found = subscriptions.get_subscriptions(None)
+    names = {c["id"]: c["name"] for c in categories.get_categories()}
     return {"summary": f"Looked at {_count(found, 'subscription')}", "subscriptions": [
-        _short(s, "id", "name", "amount", "billing_cycle", "billing_day", "renewal_date", "active")
+        {"category": names.get(s["category_id"]), "paid_by": "credit card" if s["on_card"] else None} | _short(s, "id", "name", "amount", "billing_cycle", "billing_day", "renewal_date", "active")
         | {k: s["history"][k] for k in ("total_paid", "last_date", "price_changes", "missed")} for s in found]}
 
 
@@ -372,7 +374,7 @@ def set_limit(name: Annotated[str, Field(description="A wallet or a category")],
             raise HTTPException(404, f"'{name}' fits more than one: {', '.join(r['name'] for _, r in found)}")
     table, row = found[0]
     if table == "wallets":
-        wallets.update_wallet(row["id"], Wallet(**row | {"budget": monthly_limit}))
+        wallets.update_wallet(row["id"], Wallet(**row | {"budget": monthly_limit, "budget_percent": None}))
     else:
         categories.update_category(row["id"], Category(**row | {"budget": monthly_limit or None}))
     return {"summary": f"Set the monthly limit of {row['name']} to {_baht(monthly_limit)}" if monthly_limit
@@ -381,17 +383,17 @@ def set_limit(name: Annotated[str, Field(description="A wallet or a category")],
 
 @writes
 def set_total_budget(total: Baht) -> dict:
-    """Set one total monthly budget for all wallets together. Each wallet keeps its share."""
+    """Share one amount out as the limits of all wallets. Each wallet keeps its share. The limit of the month itself is the salary."""
+    found = [b["wallet"] | {"budget": b["budget"]} for b in dashboard.get_dashboard()["wallet_breakdown"]]
     with get_db() as conn:
-        found = [row_to_dict(r) for r in conn.execute("SELECT * FROM wallets")]
         if not found:
             raise HTTPException(404, "There is no wallet yet.")
         now = sum(w["budget"] for w in found)
         parts = [round(total * (w["budget"] / now if now else 1 / len(found))) for w in found]
         parts[-1] = round(parts[-1] + total - sum(parts), 2)  # so that the parts add up to the total
         for w, part in zip(found, parts):
-            update(conn, "wallets", w["id"], {"budget": part})
-    return {"summary": f"Set the total monthly budget to {_baht(total)}: "
+            update(conn, "wallets", w["id"], {"budget": part, "budget_percent": None})
+    return {"summary": f"Set the limits of all wallets together to {_baht(total)}: "
                        + ", ".join(f"{w['name']} {_baht(p)}" for w, p in zip(found, parts))}
 
 
@@ -431,15 +433,11 @@ Cycle = Literal["monthly", "yearly"]
 @writes
 def add_subscription(name: str, amount: Baht, billing_cycle: Cycle = "monthly", billing_day: Day = 1,
                      renewal_date: Annotated[Optional[Date], Field(description="Next renewal, for a yearly one")] = None,
-                     wallet_name: Optional[str] = None) -> dict:
+                     category_name: Optional[CategoryName] = None) -> dict:
     """Add a charge that comes back every month or year."""
     with get_db() as conn:
-        if wallet_name:
-            wallet_id = _named(conn, "wallets", wallet_name)["id"]
-        else:
-            usual = conn.execute("SELECT wallet_id FROM categories ORDER BY lower(name)='subscriptions' DESC").fetchone()
-            wallet_id = usual["wallet_id"] if usual else fallback_category(conn)["wallet_id"]
-    subscriptions.create_subscription(Subscription(name=name, amount=amount, billing_day=billing_day, wallet_id=wallet_id,
+        category_id = _named(conn, "categories", category_name)["id"] if category_name else usual_category(conn)
+    subscriptions.create_subscription(Subscription(name=name, amount=amount, billing_day=billing_day, category_id=category_id,
                                                    billing_cycle=billing_cycle, renewal_date=_iso(renewal_date)))
     return {"summary": f"Added the {billing_cycle} subscription {name}, {_baht(amount)}"}
 
@@ -447,14 +445,15 @@ def add_subscription(name: str, amount: Baht, billing_cycle: Cycle = "monthly", 
 @writes
 def edit_subscription(subscription_id: Id, name: Optional[str] = None, amount: Optional[Baht] = None,
                       billing_day: Optional[Day] = None, billing_cycle: Optional[Cycle] = None,
-                      renewal_date: Optional[Date] = None,
+                      renewal_date: Optional[Date] = None, category_name: Optional[CategoryName] = None,
                       active: Annotated[Optional[bool], Field(description="false pauses it, true resumes it")] = None) -> dict:
-    """Correct, pause or resume one subscription. Give only what changes."""
+    """Correct, pause or resume one subscription. Give only what changes. Its charges move to a new category too."""
     with get_db() as conn:
         old = _row(conn, "subscriptions", subscription_id)
+        category_id = _named(conn, "categories", category_name)["id"] if category_name else None
     new = subscriptions.update_subscription(old["id"], Subscription(**old | _given(
         name=name, amount=amount, billing_day=billing_day, billing_cycle=billing_cycle, renewal_date=_iso(renewal_date),
-        active=active)))
+        category_id=category_id, active=active)))
     state = {True: "Resumed", False: "Paused", None: "Changed"}[active]
     return {"summary": f"{state} the subscription {new['name']}, {_baht(new['amount'])}"}
 
@@ -481,15 +480,13 @@ def add_insurance_policy(
         tax_deductible: Annotated[bool, Field(description="Only when the owner says so. Never for travel, auto, gadget or home")] = False,
         tax_deduction_bucket: Optional[Literal["life", "health_self", "health_parent", "pension"]] = None,
         tax_deductible_amount: Annotated[Optional[Baht], Field(description="Needed for accident: the health part")] = None,
-        wallet_name: Optional[str] = None, notes: Optional[str] = None) -> dict:
+        notes: Optional[str] = None) -> dict:
     """Add an insurance policy. Its premium is added as a subscription too."""
-    with get_db() as conn:
-        wallet_id = _named(conn, "wallets", wallet_name)["id"] if wallet_name else None
     insurance.create_policy(InsurancePolicy(
         type=type, insurer=insurer, premium=premium, billing_cycle=billing_cycle, renewal_date=_iso(renewal_date),
         policy_number=policy_number, coverage_amount=coverage_amount, beneficiary=beneficiary,
         tax_deductible=tax_deductible, tax_deduction_bucket=tax_deduction_bucket,
-        tax_deductible_amount=tax_deductible_amount, wallet_id=wallet_id, notes=notes))
+        tax_deductible_amount=tax_deductible_amount, notes=notes))
     return {"summary": f"Added the {type} insurance of {insurer}, {_baht(premium)} {billing_cycle}"}
 
 

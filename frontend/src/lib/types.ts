@@ -1,7 +1,10 @@
 export interface Wallet {
   id: string
   name: string
+  /** Monthly limit in baht; 0 = none. */
   budget: number
+  /** Monthly limit as a percent of the salary; it takes the place of `budget`. */
+  budget_percent: number | null
   color: string
   icon: string
 }
@@ -53,8 +56,11 @@ export interface Subscription {
   billing_day: number
   billing_cycle: 'monthly' | 'yearly'
   renewal_date: string | null
-  wallet_id: string
+  /** Also of its charges; the wallet follows from it. */
+  category_id: string | null
   active: boolean
+  /** The credit card paid the last charge. */
+  on_card?: boolean
   history?: {
     total_paid: number
     count: number
@@ -74,6 +80,7 @@ export interface SubscriptionCandidate {
   billing_cycle: 'monthly' | 'yearly'
   /** An existing subscription with the same payee and price. */
   subscription_id: string | null
+  category_id: string | null
   on_card: boolean
   /** The last expected charge did not come, although it would have been seen. */
   ended: boolean
@@ -139,14 +146,21 @@ export interface MasterWallet {
 export interface WalletBreakdown {
   wallet: Wallet
   spent: number
+  /** The limit in baht, also when it is set as a percent; 0 = none. */
   budget: number
+  /** The limit as a percent of the salary; null = no salary is known. */
+  share: number | null
   remaining: number
   pct: number
 }
 
 export interface Dashboard {
   month: string
+  /** The salary, or the sum of `wallet_limits` when no salary is known. */
   total_budget: number
+  /** The month the salary counts for; an earlier one while this month's is not in the books. */
+  salary_month: string | null
+  wallet_limits: number
   total_spent: number
   total_remaining: number
   daily_average: number
@@ -382,6 +396,8 @@ export interface Overview {
   previous_same_day: number
   pace: PacePoint[]
   by_type: TypeSpend[]
+  /** Largest first. Below 0 when more came back than was spent. */
+  by_category: { category: string; amount: number }[]
   sources: Source[]
   previous_sources: Source[]
   previous_missing: string[]

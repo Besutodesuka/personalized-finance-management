@@ -8,6 +8,7 @@ import CategorySuggestions from '@/components/CategorySuggestions'
 import CardTag from '@/components/CardTag'
 import ExpenseForm, { TAGS } from '@/components/ExpenseForm'
 import LimitNotice from '@/components/LimitNotice'
+import SubscriptionTag from '@/components/SubscriptionTag'
 import WalletTag from '@/components/WalletTag'
 
 const FOLDED = ['Date', 'Category', 'Wallet', 'Tag']  // shown under the description when there is no room
@@ -160,7 +161,7 @@ export default function ExpensesPage() {
                   <td className="py-3 pr-4 [overflow-wrap:anywhere]">
                     {e.description}
                     {e.on_card && <CardTag />}
-                    {e.subscription_id && <span className="type-tag ml-1.5 whitespace-nowrap bg-amber-50 text-amber-800">subscription</span>}
+                    {e.subscription_id && <SubscriptionTag />}
                     <div className="narrow-only mt-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
                       <span className="whitespace-nowrap">{e.date}</span>
                       <span>{cat?.name ?? '—'}</span>

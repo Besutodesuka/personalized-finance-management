@@ -25,7 +25,7 @@ from db import get_db, insert, new_id, row_to_dict, sql, update
 from payees import apply_remembered, norm, payee_key, remember
 from rounds import round_of
 from routers.income import SOURCES
-from routers.subscriptions import matching_subscription
+from routers.subscriptions import category_of, matching_subscription
 from statement_parser import StatementError
 
 router = APIRouter(prefix="/api/statements", tags=["statements"])
@@ -183,6 +183,13 @@ def _read_bank(pdf: bytes, bank: str, categories: list[dict], provider: str,
     return doc, rows
 
 
+def _subscription(conn, row: dict) -> Optional[str]:
+    """The subscription a spending row is a charge of."""
+    if row["direction"] == "debit" and row["line_type"] in (None, "purchase"):
+        return matching_subscription(conn, payee_key(row), row["date"], row["amount"])
+    return None
+
+
 def _process(statement_id: str, doc_type: str, pdf: bytes, text: str, bank: str, provider: str) -> None:
     report = _start_progress(statement_id)
     try:
@@ -207,6 +214,11 @@ def _process(statement_id: str, doc_type: str, pdf: bytes, text: str, bank: str,
             if doc_type == "credit_card":
                 spending = [r for r in rows if r["kind"] == "expense" and r["line_type"] in ("purchase", "installment")]
                 apply_remembered(conn, spending, {c["id"] for c in categories})
+            for row in rows:
+                category_id = category_of(conn, _subscription(conn, row)) if row["kind"] == "expense" else None
+                if category_id in {c["id"] for c in categories}:
+                    row.update(category_id=category_id, matched_by="remembered")
+            if doc_type == "credit_card":
                 unsorted = {c["id"] for c in categories if c["name"] == FALLBACK_CATEGORY}
                 for index, message in card_messages.on_bill(conn, rows).items():
                     if message["category_id"] not in unsorted:
@@ -371,15 +383,13 @@ def import_statement(statement_id: str, review: Review):
                 insert(conn, "income", base | {"source": row["source"]})
             else:
                 category = categories.get(row["category_id"]) or fallback_category(conn)
-                may_repeat = row["direction"] == "debit" and row["line_type"] in (None, "purchase")
                 insert(conn, "expenses", base | {
                     # Money that comes back lowers the spending it belongs to.
                     "amount": row["amount"] if row["direction"] == "debit" else -row["amount"],
                     "category_id": category["id"], "wallet_id": category["wallet_id"], "type": None,
                     "line_type": row["line_type"], "installment_no": row["installment_no"],
                     "installment_total": row["installment_total"],
-                    "subscription_id": matching_subscription(conn, payee_key(row), row["date"], row["amount"])
-                    if may_repeat else None})
+                    "subscription_id": _subscription(conn, row)})
         update(conn, "statements", statement_id, {"rows_json": json.dumps(rows, ensure_ascii=False)})
         if claimed["doc_type"] == "credit_card":
             left = sum(round_of(r["date"]) == claimed["period_end"][:7] for r in conn.execute(

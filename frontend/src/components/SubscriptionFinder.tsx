@@ -1,18 +1,20 @@
 'use client'
 import { useState } from 'react'
 import { api } from '@/lib/api'
-import { Subscription, SubscriptionCandidate } from '@/lib/types'
-import { baht, shortDate } from '@/lib/utils'
+import { Category, Subscription, SubscriptionCandidate } from '@/lib/types'
+import { baht, choices, shortDate } from '@/lib/utils'
 
 /** Charges that look like a subscription. Nothing is saved before the button is pressed. */
-export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
+export default function SubscriptionFinder({ found, subs, categories, onDone, onCancel }: {
   found: SubscriptionCandidate[]
   subs: Subscription[]
+  categories: Category[]
   onDone: (message: string) => void
   onCancel: () => void
 }) {
   const [ticked, setTicked] = useState<Record<number, boolean>>({})
   const [names, setNames] = useState<Record<number, string>>({})
+  const [picked, setPicked] = useState<Record<number, string>>({})
   const [links, setLinks] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,6 +27,7 @@ export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
     try {
       const choices = found.flatMap((c, i) => ticked[i] ? [{
         expense_ids: c.charges.map((e) => e.id), name: names[i] ?? c.name, subscription_id: linkOf(c, i) || null,
+        category_id: picked[i] ?? c.category_id,
       }] : [])
       const r = await api.post<{ subscriptions: number; expenses: number }>('/subscriptions/candidates/apply', { choices })
       onDone(`Saved ${r.subscriptions} ${r.subscriptions === 1 ? 'subscription' : 'subscriptions'} and marked ${r.expenses} ${r.expenses === 1 ? 'charge' : 'charges'}.`)
@@ -44,7 +47,7 @@ export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
       </div>
       <p className="text-sm text-gray-600">
         {found.length
-          ? 'Tick the ones that are right. Nothing is saved before that.'
+          ? 'Tick the ones that are right. Nothing is saved before that. Their charges stay where they are and get a tag.'
           : 'A subscription shows up after two charges a month or a year apart. If you pay by card, connect iMessage or upload the card statements too, on the Statements page.'}
       </p>
       <ul className="divide-y divide-gray-100">
@@ -68,8 +71,15 @@ export default function SubscriptionFinder({ found, subs, onDone, onCancel }: {
                 {subs.map((s) => <option key={s.id} value={s.id}>Same as {s.name}</option>)}
               </select>
               {!linkOf(c, i) && (
-                <input aria-label={`Name for ${c.name}`} value={names[i] ?? c.name} className="form-input"
-                       onChange={(e) => setNames({ ...names, [i]: e.target.value })} />
+                <>
+                  <input aria-label={`Name for ${c.name}`} value={names[i] ?? c.name} className="form-input"
+                         onChange={(e) => setNames({ ...names, [i]: e.target.value })} />
+                  <select aria-label={`Category for ${c.name}`} value={picked[i] ?? c.category_id ?? ''} className="form-input"
+                          onChange={(e) => setPicked({ ...picked, [i]: e.target.value })}>
+                    {!c.category_id && <option value="">— Select category —</option>}
+                    {choices(categories).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </>
               )}
             </div>
           </li>

@@ -18,7 +18,7 @@ TRACKED = {"wallets": "id", "categories": "id", "expenses": "id", "income": "id"
            "subscriptions": "id", "payee_rules": "key", "insurance_policies": "id", "insurance_claims": "id"}
 # (table, column, the table it points at): a row that something points at is not taken away.
 POINTERS = [("categories", "wallet_id", "wallets"), ("expenses", "wallet_id", "wallets"),
-            ("subscriptions", "wallet_id", "wallets"), ("expenses", "category_id", "categories"),
+            ("subscriptions", "category_id", "categories"), ("expenses", "category_id", "categories"),
             ("payee_rules", "category_id", "categories"), ("expenses", "subscription_id", "subscriptions"),
             ("insurance_policies", "subscription_id", "subscriptions"),
             ("insurance_claims", "policy_id", "insurance_policies")]

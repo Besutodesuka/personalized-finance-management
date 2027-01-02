@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime
 from typing import Optional
 
@@ -6,6 +7,8 @@ from fastapi import APIRouter
 from db import get_db, row_to_dict
 from rounds import month_days
 from routers.expenses import get_expenses
+from routers.overview import load
+from routers.subscriptions import get_subscriptions
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -19,13 +22,26 @@ def get_dashboard(month: Optional[str] = None):
     expenses = get_expenses(month)
     with get_db() as conn:
         wallets = [row_to_dict(r) for r in conn.execute("SELECT * FROM wallets")]
-        subscriptions = [row_to_dict(r) for r in conn.execute("SELECT * FROM subscriptions")]
         categories = conn.execute("SELECT * FROM categories").fetchall()
+        income = load(conn)[1]
 
-    active_subs = [s for s in subscriptions if s["active"]]
+    salaries: dict = defaultdict(float)
+    for i in income:
+        if i["source"] == "salary" and i["round"] <= month:
+            salaries[i["round"]] += i["amount"]
+    # Until the salary of the month is in the books, the newest one before it stands in.
+    salary_month = max(salaries, default=None)
+    salary = round(salaries[salary_month], 2) if salary_month else 0
+
+    def limit(wallet: dict) -> float:
+        percent = wallet["budget_percent"]
+        return round(salary * percent / 100, 2) if percent else wallet["budget"]
+
+    active_subs = [s for s in get_subscriptions(None) if s["active"]]
     sub_total = sum(s["amount"] / (12 if s["billing_cycle"] == "yearly" else 1) for s in active_subs)
     total_spent = sum(e["amount"] for e in expenses)
-    total_budget = sum(w["budget"] for w in wallets)
+    wallet_limits = sum(limit(w) for w in wallets)
+    total_budget = salary or wallet_limits
     days_passed = now.day if month == this_month else int(month_days(month)[1][8:])
     today_str = now.strftime("%Y-%m-%d")
     today_expenses = [e for e in expenses if e["date"] == today_str]
@@ -33,12 +49,14 @@ def get_dashboard(month: Optional[str] = None):
     wallet_breakdown = []
     for w in wallets:
         spent = sum(e["amount"] for e in expenses if e["wallet_id"] == w["id"])
+        budget = limit(w)
         wallet_breakdown.append({
             "wallet": w,
             "spent": spent,
-            "budget": w["budget"],
-            "remaining": w["budget"] - spent,
-            "pct": round(spent / w["budget"] * 100, 1) if w["budget"] else 0,
+            "budget": budget,
+            "share": w["budget_percent"] or (round(budget / salary * 100, 1) if salary else None),
+            "remaining": budget - spent,
+            "pct": round(spent / budget * 100, 1) if budget else 0,
         })
 
     category_breakdown = [{
@@ -58,6 +76,8 @@ def get_dashboard(month: Optional[str] = None):
     return {
         "month": month,
         "total_budget": total_budget,
+        "salary_month": salary_month,
+        "wallet_limits": wallet_limits,
         "total_spent": total_spent,
         "total_remaining": total_budget - total_spent,
         "daily_average": round(total_spent / days_passed, 2),

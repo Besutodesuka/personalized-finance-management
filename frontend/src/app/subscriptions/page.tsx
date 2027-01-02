@@ -2,11 +2,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '@/lib/api'
 import { useScreen } from '@/lib/screen'
-import { Subscription, SubscriptionCandidate, Wallet } from '@/lib/types'
-import { baht, fmt, monthName, shortDate } from '@/lib/utils'
+import { Category, Subscription, SubscriptionCandidate } from '@/lib/types'
+import { baht, choices, fmt, monthName, shortDate } from '@/lib/utils'
+import CardTag from '@/components/CardTag'
 import Modal from '@/components/Modal'
 import SubscriptionFinder from '@/components/SubscriptionFinder'
-import WalletTag from '@/components/WalletTag'
 
 function daysUntil(dateStr: string | null): number | null {
   if (!dateStr) return null
@@ -35,7 +35,7 @@ function History({ sub: { history: h, amount } }: { sub: Subscription }) {
 
 export default function SubscriptionsPage() {
   const [subs, setSubs] = useState<Subscription[]>([])
-  const [wallets, setWallets] = useState<Wallet[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [modal, setModal] = useState<{ open: boolean; sub?: Subscription }>({ open: false })
   const [found, setFound] = useState<SubscriptionCandidate[] | null>(null)
   const [message, setMessage] = useState('')
@@ -43,20 +43,22 @@ export default function SubscriptionsPage() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly')
 
   const load = useCallback(async () => {
-    const [s, w] = await Promise.all([
+    const [s, c] = await Promise.all([
       api.get<Subscription[]>('/subscriptions'),
-      api.get<Wallet[]>('/wallets'),
+      api.get<Category[]>('/categories'),
     ])
     setSubs(s)
-    setWallets(w)
+    setCategories(c)
   }, [])
 
   useEffect(() => { load() }, [load])
+  const categoryOf = (s: Subscription) => categories.find((c) => c.id === s.category_id)?.name ?? 'No category'
   useScreen({
     page: 'subscriptions',
     title: 'Subscriptions',
     rows: subs.map((s) => ({
-      id: s.id, name: s.name, amount: s.amount, cycle: s.billing_cycle, active: s.active ? 'yes' : 'no',
+      id: s.id, name: s.name, amount: s.amount, cycle: s.billing_cycle, active: s.active ? 'yes' : 'no', category: categoryOf(s),
+      ...(s.on_card && { paid_by: 'credit card' }),
       total_paid: s.history?.total_paid ?? null, missed: s.history?.missed.join(', ') ?? null,
     })),
   }, load)
@@ -86,7 +88,7 @@ export default function SubscriptionsPage() {
       billing_day: cycle === 'monthly' ? parseInt(fd.get('billing_day') as string) : 1,
       billing_cycle: cycle,
       renewal_date: cycle === 'yearly' ? (fd.get('renewal_date') as string) || null : null,
-      wallet_id: fd.get('wallet_id') as string,
+      category_id: fd.get('category_id') as string,
       active: modal.sub?.active ?? true,
     }
     if (modal.sub) {
@@ -128,7 +130,7 @@ export default function SubscriptionsPage() {
       {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{message}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
       {found && (
-        <SubscriptionFinder found={found} subs={subs} onCancel={() => setFound(null)}
+        <SubscriptionFinder found={found} subs={subs} categories={categories} onCancel={() => setFound(null)}
                             onDone={(m) => { setFound(null); setMessage(m); load() }} />
       )}
 
@@ -151,7 +153,6 @@ export default function SubscriptionsPage() {
           <p className="text-gray-400 text-sm">No subscriptions yet</p>
         ) : (
           subs.map((s) => {
-            const w = wallets.find((ww) => ww.id === s.wallet_id)
             const days = s.billing_cycle === 'yearly' ? daysUntil(s.renewal_date) : null
             return (
               <div
@@ -159,11 +160,12 @@ export default function SubscriptionsPage() {
                 className={`list-item ${!s.active ? 'opacity-50' : ''}`}
               >
                 <div>
-                  <div className="font-medium text-sm flex items-center gap-1.5">
+                  <div className="font-medium text-sm flex flex-wrap items-center gap-1.5">
                     {s.name}
                     <span className={`type-tag ${s.billing_cycle === 'yearly' ? 'bg-violet-100 text-violet-700' : 'bg-amber-50 text-amber-700'}`}>
                       {s.billing_cycle}
                     </span>
+                    {s.on_card && <CardTag />}
                     {!s.active && (
                       <span className="type-tag bg-gray-100 text-gray-500">paused</span>
                     )}
@@ -181,7 +183,7 @@ export default function SubscriptionsPage() {
                     ) : (
                       <>Bills day {s.billing_day}</>
                     )}
-                    {' · '}<WalletTag wallet={w} />
+                    {' · '}{categoryOf(s)}
                   </div>
                   <History sub={s} />
                 </div>
@@ -274,13 +276,14 @@ export default function SubscriptionsPage() {
             </div>
           )}
           <div className="form-group">
-            <label className="form-label">Wallet</label>
-            <select name="wallet_id" required className="form-input" defaultValue={modal.sub?.wallet_id ?? ''}>
-              <option value="">— Select wallet —</option>
-              {wallets.map((w) => (
-                <option key={w.id} value={w.id}>{w.icon} {w.name}</option>
-              ))}
+            <label className="form-label" htmlFor="subscription-category">Category</label>
+            <select id="subscription-category" name="category_id" required className="form-input" defaultValue={modal.sub?.category_id ?? ''}>
+              <option value="">— Select category —</option>
+              {choices(categories).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
+            {!!modal.sub?.history?.count && (
+              <p className="text-xs text-gray-600">Its charges move to this category too, those of earlier months included. One that you put in another category yourself stays there.</p>
+            )}
           </div>
           <div className="flex gap-2 justify-end mt-2">
             <button type="button" className="btn btn-secondary" onClick={() => setModal({ open: false })}>Cancel</button>

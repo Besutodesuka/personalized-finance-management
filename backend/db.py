@@ -99,6 +99,7 @@ def init_db():
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 budget REAL NOT NULL,
+                budget_percent REAL,         -- of the salary; takes the place of budget
                 color TEXT DEFAULT '#6366f1',
                 icon TEXT DEFAULT '💰'
             );
@@ -209,7 +210,7 @@ def init_db():
                 billing_day INTEGER NOT NULL DEFAULT 1,
                 billing_cycle TEXT NOT NULL DEFAULT 'monthly',
                 renewal_date TEXT,
-                wallet_id TEXT NOT NULL,
+                category_id TEXT,            -- of its charges; the wallet follows from it
                 active INTEGER DEFAULT 1,
                 payee_key TEXT               -- tags matching charges of the next statement
             );
@@ -310,6 +311,12 @@ def _add_life_categories(conn):
             })
 
 
+def usual_category(conn, name: str = "Subscriptions"):
+    """The category of that name, for a subscription that got none."""
+    found = conn.execute("SELECT id FROM categories WHERE lower(name)=lower(?)", (name,)).fetchone()
+    return found and found["id"]
+
+
 def migrate_schema():
     """Add new columns / rows to existing DBs (idempotent)."""
     with get_db() as conn:
@@ -338,6 +345,16 @@ def migrate_schema():
                 conn.execute("UPDATE categories SET spend_type=? WHERE lower(name)=lower(?)", (spend_type, name))
             _add_life_categories(conn)
         add_columns("categories", {"budget": "REAL"})
+        add_columns("wallets", {"budget_percent": "REAL"})
+        add_columns("subscriptions", {"category_id": "TEXT"})
+        # It had a wallet before. Asked this way round, an update that stopped halfway is finished at the next start.
+        if "wallet_id" in sub_cols:
+            conn.execute("UPDATE subscriptions SET category_id = COALESCE("
+                         "(SELECT category_id FROM expenses WHERE subscription_id = subscriptions.id AND category_id IN "
+                         "(SELECT id FROM categories WHERE lower(name) <> 'uncategorized') "
+                         "GROUP BY category_id ORDER BY COUNT(*) DESC LIMIT 1), "
+                         "(SELECT id FROM categories WHERE lower(name) = 'subscriptions'))")
+            conn.execute("ALTER TABLE subscriptions DROP COLUMN wallet_id")
 
         # A read that was running when the app stopped will never finish.
         conn.execute("UPDATE statements SET status='failed', "
@@ -404,7 +421,7 @@ def migrate_json():
                 "billing_day": s.get("billing_day", 1),
                 "billing_cycle": s.get("billing_cycle", "monthly"),
                 "renewal_date": s.get("renewal_date"),
-                "wallet_id": s["wallet_id"],
+                "category_id": usual_category(conn),
                 "active": 1 if s.get("active", True) else 0,
             })
 

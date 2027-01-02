@@ -99,6 +99,11 @@ Outcome and constraints only, no design.
 | R36 | The credit card has a page of its own that follows the payment rule: the round closes on the 18th, and the owner pays it in full on the 19th. It says what to pay on the next pay day, and whether earlier rounds were paid. | `[CONFIRMED]` the page and the rule; `[DRAFT]` the details below | Owner, 2026-12-27 and 2027-01-01 |
 | R37 | Subscriptions are found in the credit card purchases from the bank's SMS, also in those from before the first statement. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
 | R38 | A question in the chat is worked out on the Mac to its end, also when the phone locks, changes networks or leaves the page. The page connects again by itself and shows the answer. | `[CONFIRMED]` | Owner, 2027-01-02 |
+| R39 | A subscription has a category, not a wallet. | `[CONFIRMED]` the category; `[DRAFT]` what follows from it, below | Owner, 2027-01-02: "it should select category not wallet" |
+| R40 | A card purchase that is a subscription stays on the Credit card page and is tagged there. The Subscriptions page tags the ones that the credit card pays. | `[CONFIRMED]` | Owner, 2027-01-02 |
+| R41 | On the Wallet page, the monthly limit is the salary of the owner, not the sum of the limits of the wallets. | `[CONFIRMED]` the salary; `[DRAFT]` the details below | Owner, 2027-01-02: "monthly limit is my salary" |
+| R42 | Each wallet has its share of the budget in percent. | `[CONFIRMED]` the need; `[DRAFT]` that it is a percent of the salary, below | Owner, 2027-01-02 |
+| R43 | The overview has a pie chart of the spending by category. | `[CONFIRMED]` | Owner, 2027-01-02 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -148,6 +153,23 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 - While the app reads the SMS, a charge that should have come and did not is "missed", as with a statement. A subscription whose last expected charge did not come may have ended: the list says so, and it is saved as paused.
 - A charge in the category Subscriptions whose next one is not due yet is listed too, one entry for each price, with the words that it is too new to tell. An app store bills several subscriptions under one name, so the owner names each.
 - Nothing is marked before the owner confirms it (R18).
+
+How the category of a subscription works (R39 and R40, `[DRAFT]`):
+
+- The wallet follows from the category (R22), so a subscription has none of its own.
+- It is the category of its charges. When the owner changes it, the charges move along, those of earlier months too. A charge that the owner put in another category stays there.
+- The next charge that is recognized gets this category. For a statement it is the suggestion on the check page; an SMS is saved with it.
+- A possible subscription starts with the category of its last charge, or with Subscriptions when that charge has none. The owner can change it before saving.
+- A subscription is tagged "Credit card" when its last charge was paid by card. Without a charge the app does not know it.
+- The premium of an insurance policy is a subscription in the category Insurance.
+
+How the monthly limit works (R41 and R42, `[DRAFT]`):
+
+- The limit of a month is the salary that counts for it (R27). Until that salary is in the books, the newest one before it stands in, and the page says which month it is from. Without any salary, the limit is the sum of the limits of the wallets, as before.
+- The limit of a wallet is an amount in baht or a percent of the salary. The page always shows both. A percent follows the salary when it changes; an amount stays.
+- The page says how much of the salary the limits of the wallets take together. Nothing is blocked when it is more than all of it (R24).
+
+How the pie chart works (R43, `[DRAFT]`): it uses the same spending as the overview (R8). The seven largest categories have a slice each, and the rest is one slice, "Other", that can be opened as a list. Every slice has its amount and percent beside it. A category that got more back than it cost has no slice.
 
 **Acceptance criteria for the first slice:**
 
@@ -232,6 +254,18 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R37 | A subscription whose next charge did not come while the SMS were read | The list says that it may have ended, and it is saved as paused |
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |
+| R39 | The form of a subscription | It asks for a category, and not for a wallet |
+| R39 | A subscription moves from Subscriptions to Software & Dev Tools | Its charges move too, with their wallet. One that the owner had put in Learning stays there |
+| R39 | The next SMS of that shop | It is saved in Software & Dev Tools |
+| R39 | A database from before this rule | Each subscription gets the category that most of its charges have, or Subscriptions. No expense changes |
+| R40 | A card purchase is confirmed as a subscription | It is still in its round on the Credit card page and in the amount to pay, with the tag "Subscription" |
+| R40 | That subscription on the Subscriptions page | It has the tag "Credit card" |
+| R41 | A salary of 50,000 baht counts for the month, and the limits of the wallets add up to 20,000 | The monthly limit is 50,000. The page says that the wallets take 40% of it |
+| R41 | The salary of January is not in the books yet, the one of December is | The limit is the salary of December, and the page says so |
+| R42 | A wallet has 20% and the salary is 50,000 baht | Its limit is 10,000 baht. With a salary of 60,000 it is 12,000 |
+| R42 | A wallet has a limit of 5,000 baht | The page shows that this is 10% of a salary of 50,000 |
+| R43 | A month with spending in nine categories | Seven slices, and "Other" with two |
+| R43 | A refund is larger than the spending in its category | That category has no slice |
 
 **Acceptance criteria for chat, tools and budget (R19 to R24, R38):**
 
@@ -391,3 +425,4 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | 2027-01-01 | R35: turned on with the Connect iMessage button instead of a command. The app starts the reader itself, so no background service is left. |
 | 2027-01-01 | Added R36, a page for the credit card that follows the payment rule, and R37, subscriptions found in the card purchases from the SMS. Purchases from before the first statement are now kept for these two. |
 | 2027-01-02 | Added R38: an answer in the chat no longer stops when the phone loses its connection. Before, it was cancelled. |
+| 2027-01-02 | Added R39 and R40, the category and the credit card tag of a subscription; R41 and R42, the salary as the monthly limit and the percent of each wallet; and R43, the pie chart on the overview. |

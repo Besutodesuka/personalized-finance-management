@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Status } from '@/components/overview/BillPanel'
 import InstallmentPanel from '@/components/overview/InstallmentPanel'
 import SubscriptionFinder from '@/components/SubscriptionFinder'
+import SubscriptionTag from '@/components/SubscriptionTag'
 import { api } from '@/lib/api'
 import { useScreen } from '@/lib/screen'
-import { CardLine, CardRound, CardView, Subscription, SubscriptionCandidate } from '@/lib/types'
+import { CardLine, CardRound, CardView, Category, Subscription, SubscriptionCandidate } from '@/lib/types'
 import { baht, monthName, shortDate } from '@/lib/utils'
 
 const PARTS = [
@@ -45,20 +46,23 @@ export default function CardPage() {
   const [data, setData] = useState<CardView | null>(null)
   const [found, setFound] = useState<SubscriptionCandidate[]>([])
   const [subs, setSubs] = useState<Subscription[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
   const [reviewing, setReviewing] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
   const load = useCallback(async (round?: string) => {
     try {
-      const [view, candidates, saved] = await Promise.all([
+      const [view, candidates, saved, all] = await Promise.all([
         api.get<CardView>(`/card${round ? `?round=${round}` : ''}`),
         api.get<SubscriptionCandidate[]>('/subscriptions/candidates'),
         api.get<Subscription[]>('/subscriptions'),
+        api.get<Category[]>('/categories'),
       ])
       setData(view)
       setFound(candidates.filter((c) => c.on_card))
       setSubs(saved)
+      setCategories(all)
       setError('')
     } catch (e) {
       setError((e as Error).message)
@@ -162,7 +166,7 @@ export default function CardPage() {
         </div>
       )}
       {reviewing && (
-        <SubscriptionFinder found={found} subs={subs} onCancel={() => setReviewing(false)}
+        <SubscriptionFinder found={found} subs={subs} categories={categories} onCancel={() => setReviewing(false)}
                             onDone={(m) => { setReviewing(false); setMessage(m); load(data.round) }} />
       )}
 
@@ -208,7 +212,7 @@ export default function CardPage() {
               <div className="min-w-0">
                 <p className="break-words text-sm font-medium">
                   {l.description}
-                  {l.subscription && <>{' '}<span className="type-tag whitespace-nowrap bg-violet-100 text-violet-800">🔁 {l.subscription}</span></>}
+                  {l.subscription && <SubscriptionTag name={l.subscription} />}
                   {r.source === 'bill' && !l.on_bill && <>{' '}<span className="type-tag whitespace-nowrap bg-amber-50 text-amber-800">not on the bill</span></>}
                 </p>
                 <p className="text-xs text-gray-600">{shortDate(l.date)}{l.type && ` · ${l.type}`}{l.line_type !== 'purchase' && ` · ${l.line_type}`}</p>

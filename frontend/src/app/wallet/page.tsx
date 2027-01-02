@@ -31,7 +31,7 @@ export default function WalletPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
-  const [editLimit, setEditLimit] = useState<string | null>(null)
+  const [editLimit, setEditLimit] = useState<{ id: string; percent: boolean } | null>(null)
 
   const load = useCallback(async (m: string) => {
     try {
@@ -52,7 +52,7 @@ export default function WalletPage() {
 
   useEffect(() => { load(month) }, [month, load])
 
-  const walletSpent = (id: string) => dashboard?.wallet_breakdown.find((x) => x.wallet.id === id)?.spent ?? 0
+  const board = (id: string) => dashboard?.wallet_breakdown.find((x) => x.wallet.id === id)
   const categorySpent = (id: string) => dashboard?.category_breakdown.find((x) => x.category_id === id)?.spent ?? 0
   const orphans = categories.filter((c) => !wallets.some((w) => w.id === c.wallet_id))
 
@@ -61,14 +61,15 @@ export default function WalletPage() {
     title: `Wallet, ${monthName(month, 'long')}`,
     filters: { month },
     rows: [
-      ...wallets.map((w) => ({ id: w.id, kind: 'wallet', name: w.name, spent: walletSpent(w.id), limit: w.budget || null })),
+      ...wallets.map((w) => ({ id: w.id, kind: 'wallet', name: w.name, spent: board(w.id)?.spent ?? 0, limit: board(w.id)?.budget || null, percent_of_salary: board(w.id)?.share ?? null })),
       ...categories.map((c) => ({ id: c.id, kind: 'category', name: c.name, spent: categorySpent(c.id), limit: c.budget })),
     ],
     totals: dashboard && master ? {
       master_balance: master.balance,
-      total_budget: dashboard.total_budget,
+      monthly_limit: dashboard.total_budget,
+      all_wallet_limits: dashboard.wallet_limits,
       total_spent: dashboard.total_spent,
-      total_remaining: dashboard.total_remaining,
+      remaining: dashboard.total_remaining,
       daily_average: dashboard.daily_average,
       subscriptions: dashboard.subscription_total,
       unexpected_count: dashboard.unexpected_count,
@@ -88,7 +89,7 @@ export default function WalletPage() {
       ? ['/wallets', `${form.wallet.id}/categories`, { category_ids: fd.getAll('category') }]
       : form.kind === 'wallet'
       ? ['/wallets', form.wallet?.id, {
-          name: text('name'), budget: parseFloat(text('budget')), icon: text('icon'), color: text('color'),
+          name: text('name'), ...limitOf(parseFloat(text('budget')), text('unit') === 'percent'), icon: text('icon'), color: text('color'),
         }]
       : ['/categories', form.cat?.id, {
           name: text('name'), wallet_id: text('wallet_id'),
@@ -127,11 +128,14 @@ export default function WalletPage() {
     change(() => api.del(`/categories/${c.id}`))
   }
 
-  const saveLimit = (w: Wallet, value: string) => {
+  /** A limit is an amount in baht, or a percent of the salary. */
+  const limitOf = (n: number, percent: boolean) => percent && n ? { budget: 0, budget_percent: n } : { budget: n, budget_percent: null }
+
+  const saveLimit = (w: Wallet, value: string, was: number, percent: boolean) => {
     setEditLimit(null)
-    const budget = parseFloat(value)
-    if (isNaN(budget) || budget < 0 || budget === w.budget) return
-    change(() => api.put(`/wallets/${w.id}`, { ...w, budget }))
+    const n = parseFloat(value)
+    if (isNaN(n) || n < 0 || n === was) return
+    change(() => api.put(`/wallets/${w.id}`, { ...w, ...limitOf(n, percent) }))
   }
 
   const bar = (spent: number, limit: number, color: string, thin = false) => (
@@ -220,7 +224,16 @@ export default function WalletPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {wallets.map((w) => {
-          const spent = walletSpent(w.id)
+          const { spent, budget, share } = board(w.id) ?? { spent: 0, budget: w.budget, share: null }
+          const edit = (percent: boolean, label: string) => (
+            <button
+              className="font-medium text-gray-700 underline decoration-dotted hover:text-indigo-600"
+              aria-label={`Change monthly limit of ${w.name}${percent ? ' in percent of the salary' : ''}, now ${label}`}
+              onClick={() => setEditLimit({ id: w.id, percent })}
+            >
+              {label}
+            </button>
+          )
           const items = categories.filter((c) => c.wallet_id === w.id)
           return (
             <section key={w.id} aria-label={w.name} className="card !p-4 sm:!p-6" style={{ borderTop: `4px solid ${w.color}` }}>
@@ -238,37 +251,38 @@ export default function WalletPage() {
                 <span>Spent {baht(spent)}</span>
                 <span>·</span>
                 <span>Monthly limit:</span>
-                {editLimit === w.id ? (
-                  <input
-                    type="number"
-                    aria-label={`Monthly limit of ${w.name} (฿), 0 for none`}
-                    defaultValue={w.budget}
-                    autoFocus
-                    min="0"
-                    step="any"
-                    className="form-input !w-28 py-0.5"
-                    onBlur={(e) => saveLimit(w, e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') e.currentTarget.value = String(w.budget)
-                      if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
-                    }}
-                  />
+                {editLimit?.id === w.id ? (
+                  <>
+                    <input
+                      type="number"
+                      aria-label={`Monthly limit of ${w.name} (${editLimit.percent ? '% of the salary' : '฿'}), 0 for none`}
+                      defaultValue={(editLimit.percent ? share : budget) ?? 0}
+                      autoFocus
+                      min="0"
+                      max={editLimit.percent ? 100 : undefined}
+                      step="any"
+                      className="form-input !w-28 py-0.5"
+                      onBlur={(e) => saveLimit(w, e.target.value, (editLimit.percent ? share : budget) ?? 0, editLimit.percent)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') e.currentTarget.value = ''
+                        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+                      }}
+                    />
+                    <span>{editLimit.percent ? '% of salary' : '฿'}</span>
+                  </>
                 ) : (
-                  <button
-                    className="font-medium text-gray-700 underline decoration-dotted hover:text-indigo-600"
-                    aria-label={`Change monthly limit of ${w.name}, now ${w.budget ? `฿${fmt(w.budget)}` : 'no limit'}`}
-                    onClick={() => setEditLimit(w.id)}
-                  >
-                    {w.budget ? `฿${fmt(w.budget)}` : 'No limit'}
-                  </button>
+                  <>
+                    {edit(false, budget ? `฿${fmt(budget)}` : 'No limit')}
+                    {share !== null && <><span>·</span>{edit(true, `${share}% of salary`)}</>}
+                  </>
                 )}
               </div>
 
-              {w.budget > 0 && (
+              {budget > 0 && (
                 <>
-                  {bar(spent, w.budget, w.color)}
+                  {bar(spent, budget, w.color)}
                   <div className="flex justify-between text-sm">
-                    {left(spent, w.budget)}<span className="text-gray-600">{pct(spent, w.budget)}%</span>
+                    {left(spent, budget)}<span className="text-gray-600">{pct(spent, budget)}% used</span>
                   </div>
                 </>
               )}
@@ -328,10 +342,17 @@ export default function WalletPage() {
                            placeholder="e.g. Food & Dining" required autoFocus className="form-input" />
                   </div>
                   <div className="form-group">
-                    <label className="form-label" htmlFor="wallet-budget">Monthly limit (฿)</label>
-                    <input id="wallet-budget" name="budget" type="number" defaultValue={form.wallet?.budget ?? ''}
-                           placeholder="5000" min="0" step="any" required aria-describedby="wallet-budget-help" className="form-input" />
-                    <p id="wallet-budget-help" className="text-xs text-gray-600">0 means no limit.</p>
+                    <label className="form-label" htmlFor="wallet-budget">Monthly limit</label>
+                    <div className="flex gap-2">
+                      <input id="wallet-budget" name="budget" type="number" defaultValue={form.wallet?.budget_percent ?? form.wallet?.budget ?? ''}
+                             min="0" step="any" required aria-describedby="wallet-budget-help" className="form-input" />
+                      <select name="unit" aria-label="Unit of the limit" className="form-input !w-auto"
+                              defaultValue={form.wallet?.budget_percent ? 'percent' : 'baht'}>
+                        <option value="baht">฿</option>
+                        <option value="percent">% of salary</option>
+                      </select>
+                    </div>
+                    <p id="wallet-budget-help" className="text-xs text-gray-600">0 means no limit. A percent follows your salary when it changes.</p>
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="wallet-icon">Icon (emoji)</label>

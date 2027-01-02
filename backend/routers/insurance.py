@@ -10,7 +10,7 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
-from db import get_db, insert, new_id, row_to_dict, update
+from db import get_db, insert, new_id, row_to_dict, update, usual_category
 from models import ClaimStatusUpdate, InsuranceClaim, InsurancePolicy
 
 router = APIRouter(prefix="/api/insurance", tags=["insurance"])
@@ -162,25 +162,11 @@ def _billing_day(renewal_date: str | None) -> int:
     return 1
 
 
-def _pick_wallet_id(conn, wallet_id: str | None) -> str:
-    """Resolve the wallet to bill premiums to. Prefer the caller's choice;
-    otherwise fall back to the first wallet (subscriptions.wallet_id is NOT NULL)."""
-    if wallet_id:
-        r = conn.execute("SELECT id FROM wallets WHERE id=?", (wallet_id,)).fetchone()
-        if r:
-            return r["id"]
-        raise ValidationError(f"Wallet '{wallet_id}' not found")
-    r = conn.execute("SELECT id FROM wallets ORDER BY rowid LIMIT 1").fetchone()
-    if not r:
-        raise ValidationError("No wallet exists to charge the premium to")
-    return r["id"]
-
-
 def _sub_name(policy: dict) -> str:
     return f"{policy['insurer']} {policy['type']} insurance"
 
 
-def _create_linked_subscription(conn, policy: dict, wallet_id: str) -> str:
+def _create_linked_subscription(conn, policy: dict) -> str:
     sid = new_id()
     insert(conn, "subscriptions", {
         "id": sid,
@@ -189,7 +175,7 @@ def _create_linked_subscription(conn, policy: dict, wallet_id: str) -> str:
         "billing_day": _billing_day(policy.get("renewal_date")),
         "billing_cycle": policy["billing_cycle"],
         "renewal_date": policy.get("renewal_date"),
-        "wallet_id": wallet_id,
+        "category_id": usual_category(conn, "Insurance") or usual_category(conn),
         "active": 1,
     })
     return sid
@@ -235,8 +221,7 @@ def create_policy_record(conn, data: dict) -> dict:
     stays one atomic unit of work for both the HTTP route and the chat tool.
     """
     fields = validate_and_normalize_policy(data)
-    wallet_id = _pick_wallet_id(conn, data.get("wallet_id"))
-    sub_id = _create_linked_subscription(conn, fields, wallet_id)
+    sub_id = _create_linked_subscription(conn, fields)
     item = {
         "id": new_id(),
         **fields,

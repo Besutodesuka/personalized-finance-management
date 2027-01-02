@@ -42,7 +42,8 @@ def load(conn) -> tuple[list, list, list, list]:
     """
     # date(...) skips rows whose date is not YYYY-MM-DD; the manual form and AI chat do not check it.
     expenses = conn.execute(
-        "SELECT t.*, s.doc_type, s.period_end, COALESCE(c.spend_type, c.name, 'Uncategorized') AS spend_type "
+        "SELECT t.*, s.doc_type, s.period_end, COALESCE(c.spend_type, c.name, 'Uncategorized') AS spend_type, "
+        "COALESCE(c.name, 'Uncategorized') AS category "
         "FROM expenses t LEFT JOIN statements s ON s.id = t.statement_id "
         "LEFT JOIN categories c ON c.id = t.category_id WHERE date(t.date) = t.date").fetchall()
     income, transfers = (conn.execute(sql(
@@ -255,6 +256,9 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
              "previous": previous_line[d] if d < len(previous_line) else None}
             for d in range(max(days, previous_days))]
 
+    per_category = defaultdict(float)
+    for e in mine:
+        per_category[e["category"]] += e["amount"]
     now_by, then_by, shops = defaultdict(float), defaultdict(float), defaultdict(lambda: defaultdict(float))
     for e in mine:
         now_by[e["spend_type"]] += e["amount"]
@@ -273,6 +277,7 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
         "spent": _total(mine), "spent_on_card": _total(e for e in mine if e["on_card"]),
         "previous_spent": _total(before), "previous_same_day": _total(comparable),
         "pace": pace, "by_type": sorted(by_type, key=lambda t: -t["amount"]),
+        "by_category": [{"category": c, "amount": round(a, 2)} for c, a in sorted(per_category.items(), key=lambda x: -x[1])],
         "sources": sources, "previous_sources": previous_sources,
         "previous_missing": [s["doc_type"] for s in previous_sources if not s["covered_days"]],
         "cash_flow": [f for f in cash_flow(expenses, income, transfers) if f["month"] <= month][-HISTORY:],

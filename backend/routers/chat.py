@@ -14,6 +14,7 @@ from ai_provider import delta, refuses_reasoning
 from config import CHAT_THINK, MODEL_NAME, VLLM_URL
 from db import get_db, insert, new_id, row_to_dict, sql
 from models import ChatMessage, Screen
+from routers import dashboard
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -105,14 +106,12 @@ INSTRUCTIONS = """You are the assistant inside a personal finance app in Thailan
 
 def _app_data(conn, screen: Screen | None) -> str:
     """What the model needs to know now. It goes in front of the newest message and is not kept."""
-    month = datetime.now().strftime("%Y-%m")
-    spent = {r["wallet_id"]: r["total"] for r in conn.execute(
-        "SELECT wallet_id, ROUND(SUM(amount), 2) AS total FROM expenses WHERE date LIKE ? GROUP BY wallet_id", (f"{month}%",))}
+    month = dashboard.get_dashboard()
     names = conn.execute("SELECT name, wallet_id FROM categories").fetchall()
-    data = {"today": datetime.now().strftime("%A %Y-%m-%d"), "wallets": [
-        {"name": w["name"], "monthly_limit": w["budget"] or None, "spent_this_month": spent.get(w["id"], 0),
-         "categories": [c["name"] for c in names if c["wallet_id"] == w["id"]]}
-        for w in conn.execute("SELECT * FROM wallets")]}
+    data = {"today": datetime.now().strftime("%A %Y-%m-%d"), "monthly_limit": month["total_budget"], "wallets": [
+        {"name": b["wallet"]["name"], "monthly_limit": b["budget"] or None, "spent_this_month": round(b["spent"], 2),
+         "categories": [c["name"] for c in names if c["wallet_id"] == b["wallet"]["id"]]}
+        for b in month["wallet_breakdown"]]}
     if screen:
         page = screen.model_dump()
         amounts = [r.get("amount") for r in screen.rows]
