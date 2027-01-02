@@ -96,6 +96,8 @@ Outcome and constraints only, no design.
 | R31 | The master wallet has no refill, no add and no subtract. Its balance follows only from the items in the app: adding, changing or deleting an item changes it. | `[CONFIRMED]` the rule; `[DRAFT]` which items count, below | Owner, 2027-01-01 |
 | R32 | The owner chooses from a wallet which categories belong to it. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
 | R35 | Credit card purchases reach the books from the bank's SMS, before the bill is out. The Mac reads them from Messages, old ones too, without work for the owner. | `[CONFIRMED]` reading them on the Mac, not with screenshots or a shortcut on the iPhone; `[CONFIRMED]` turned on with one button in the app; `[DRAFT]` the details below | Owner, 2027-01-01 |
+| R36 | The credit card has a page of its own that follows the payment rule: the round closes on the 18th, and the owner pays it in full on the 19th. It says what to pay on the next pay day, and whether earlier rounds were paid. | `[CONFIRMED]` the page and the rule; `[DRAFT]` the details below | Owner, 2026-12-27 and 2027-01-01 |
+| R37 | Subscriptions are found in the credit card purchases from the bank's SMS, also in those from before the first statement. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -128,6 +130,23 @@ How card messages work (R35, `[DRAFT]`):
 - The app starts the program when the app starts, and every 5 minutes while it runs. Nothing runs while the app is off. Each time, all messages are read again and only new purchases are added.
 - The button takes no input, and neither another website nor the AI chat can press it.
 - The program needs the SMS on the Mac: Messages in iCloud, or Text Message Forwarding on the iPhone. When there are none, the page says how to turn these on.
+
+How the credit card page works (R36, `[DRAFT]`):
+
+- It opens on the round to pay next. On the 19th that is still the round that closed the day before.
+- With a card bill, the amount to pay is the full amount of the bill. Without one it is worked out: the purchases from the SMS, the installments that the last bill says are still running, and what was left unpaid of the bill before. The page says that this is not the bill, which can also hold interest, fees, refunds and new installments.
+- A round counts as paid when a card payment left the bank account from its pay day up to the next closing day. The page shows the day, and how many days after the pay day it was. When no bank statement reaches the pay day, the page says that, and not that the payment is missing.
+- When the rounds right before look paid less than their messages show, the page says how much may be left and that the bill can hold it with interest. It is not added to the amount to pay, because messages do not show refunds.
+- Purchases from before the first statement are shown here, and are marked. They count in no monthly total (R35).
+- Spending so far is compared with the same day of the round before.
+
+How subscriptions are found in card purchases (R37, `[DRAFT]`):
+
+- All card purchases in the SMS are used. Those from before the first statement are kept apart from the expenses, for this page and for finding subscriptions. When an older statement brings them into the books, they move there and count once.
+- The total paid of a subscription includes them.
+- While the app reads the SMS, a charge that should have come and did not is "missed", as with a statement. A subscription whose last expected charge did not come may have ended: the list says so, and it is saved as paused.
+- A charge in the category Subscriptions whose next one is not due yet is listed too, one entry for each price, with the words that it is too new to tell. An app store bills several subscriptions under one name, so the owner names each.
+- Nothing is marked before the owner confirms it (R18).
 
 **Acceptance criteria for the first slice:**
 
@@ -188,6 +207,7 @@ How card messages work (R35, `[DRAFT]`):
 | R35 | A message "ท่านใช้บัตร X-1234@SHOP 1,250.00บ. 20/12/26 12:19 น." | An expense of 1,250 baht at SHOP on 20 December 2026, labelled "Credit card", in the round that closes on 18 January |
 | R35 | The same messages are read again every few minutes | Nothing is added twice, and an expense the owner deleted does not come back |
 | R35 | A message with a code, a balance or 0.00 baht | Nothing is stored |
+| R35 | A message about the card in a form that the app does not know | The page says how many there are, because the amount to pay can be too low. Its words are not stored |
 | R35 | Connect iMessage is pressed for the first time | System Settings opens on the Mac, and the page says which switch to turn on |
 | R35 | The switch is turned on | Without another click, the page shows how many purchases were found |
 | R35 | There is no SMS of the bank on the Mac | The page says how to get them there |
@@ -195,6 +215,20 @@ How card messages work (R35, `[DRAFT]`):
 | R35 | A card purchase from a message | The master wallet does not change |
 | R35 | The card bill arrives with the same purchases | Each counts once, with the category it had |
 | R35 | The bill turns a purchase into an installment | The first part replaces the full price |
+| R36 | 1 January 2027, and a card purchase of 1,000 baht on 20 December 2026 | To pay on 19 January: 1,000 baht. The page says that the round is open until 18 January |
+| R36 | The page is opened on 19 January 2027 | It shows the round that closed on 18 January, and says to pay today |
+| R36 | The last bill has an installment 3 of 10 | The next round expects one more part of it |
+| R36 | A closed round of 1,000 baht from SMS, and a card payment of 1,000 baht on 19 December | Paid on 19 December, the pay day |
+| R36 | The same round, and a payment of 400 baht | It says that less was paid than the messages show |
+| R36 | The same, on the next round | It says that 600 baht may be left from the rounds before, and does not add it to the amount to pay |
+| R36 | The same round, and no bank statement that reaches 19 December | "No bank statement yet", not "not paid" |
+| R36 | The bill of a round is imported | Its full amount takes the place of the worked-out one |
+| R36 | A purchase from before the first statement | It is on this page, marked, and in no monthly total |
+| R37 | The same shop charged 199 baht in September and October, before the first statement, and in November | One possible subscription with three charges |
+| R37 | It is confirmed | The total paid counts all three, and the next SMS of that shop is marked by itself |
+| R37 | An app store charged 35 and 700 baht for the first time ten days ago | Two entries, each "too new to tell" |
+| R37 | The same charge, and two months later no second one | It is not listed any more |
+| R37 | A subscription whose next charge did not come while the SMS were read | The list says that it may have ended, and it is saved as paused |
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |
 
@@ -349,3 +383,4 @@ How card messages work (R35, `[DRAFT]`):
 | 2027-01-01 | Added R34: the master wallet starts from what the account held before its first bank statement. It started at 0 before, so the total was too low by that amount. |
 | 2027-01-01 | Added R35: card purchases from the bank's SMS, read on the Mac. Q10 is answered. |
 | 2027-01-01 | R35: turned on with the Connect iMessage button instead of a command. The app starts the reader itself, so no background service is left. |
+| 2027-01-01 | Added R36, a page for the credit card that follows the payment rule, and R37, subscriptions found in the card purchases from the SMS. Purchases from before the first statement are now kept for these two. |

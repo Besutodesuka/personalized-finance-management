@@ -61,6 +61,11 @@ def find(charges: list[dict]) -> list[tuple[str, list[dict]]]:
     return found if 2 * sum(len(s) for _, s in found) > len(charges) else []
 
 
+def still_due(charge: dict, today: str) -> bool:
+    """A monthly charge that had no time yet to come back."""
+    return step(charge["date"], "monthly", 1) + timedelta(days=TOLERANCE["monthly"]) >= date.fromisoformat(today)
+
+
 def history(cycle: str, charges: list[dict], covered, today: str, active: bool) -> dict:
     """What one subscription cost so far. `covered(source, day)` says whether a statement was read for that day.
 

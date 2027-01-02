@@ -7,7 +7,7 @@ import tools
 from test_changes import CHANGING, samples
 from tool_helper import add, books, category, expense, row, use
 
-READING = ["find_expenses", "round_summary", "budget_status", "list_statements", "list_income_and_transfers",
+READING = ["find_expenses", "round_summary", "card_round", "budget_status", "list_statements", "list_income_and_transfers",
            "list_subscriptions", "list_insurance"]
 
 

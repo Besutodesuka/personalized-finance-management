@@ -23,3 +23,8 @@ def bounds(month: str) -> tuple[str, str]:
     """First and last day of a round."""
     previous_end = date.fromisoformat(f"{shift(month, -1)}-{CARD_CUTOFF_DAY:02d}")
     return (previous_end + timedelta(days=1)).isoformat(), f"{month}-{CARD_CUTOFF_DAY:02d}"
+
+
+def pay_day(month: str) -> str:
+    """The owner pays a round on the day after it closes."""
+    return bounds(shift(month, 1))[0]

@@ -85,7 +85,7 @@ def _sources(statements: list, month: str) -> list[dict]:
     return out
 
 
-def _bills(statements: list, expenses: list, transfers: list, upto: str) -> list[dict]:
+def card_bills(statements: list, expenses: list, transfers: list, upto: str) -> list[dict]:
     """The card bill of each round, and what happened to it."""
     cards = [s for s in statements if s["doc_type"] == "credit_card"]
     lines = defaultdict(lambda: defaultdict(float))
@@ -135,10 +135,10 @@ def _bills(statements: list, expenses: list, transfers: list, upto: str) -> list
             other[k] = None if other[k] is None and bill[k] is None else (other[k] or 0) + (bill[k] or 0)
         other["status"] = min(other["status"], status,
                               key=["unpaid", "partly_paid", "unknown", "paid_full"].index)
-    return [bills[m] for m in sorted(bills)][-HISTORY:]
+    return [bills[m] for m in sorted(bills)]
 
 
-def _installments(expenses: list, statements: list, labels: dict, upto: str) -> list[dict]:
+def installment_plans(expenses: list, statements: list, labels: dict, upto: str) -> list[dict]:
     groups = defaultdict(list)
     for e in expenses:
         if e["line_type"] == "installment" and e["round"] <= upto:
@@ -276,8 +276,8 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
         "sources": sources, "previous_sources": previous_sources,
         "previous_missing": [s["doc_type"] for s in previous_sources if not s["covered_days"]],
         "cash_flow": [f for f in cash_flow(expenses, income, transfers) if f["month"] <= month][-HISTORY:],
-        "bills": _bills(statements, expenses, transfers, month),
-        "installments": _installments(expenses, statements, labels, month),
+        "bills": card_bills(statements, expenses, transfers, month)[-HISTORY:],
+        "installments": installment_plans(expenses, statements, labels, month),
         "salary": _salary(expenses, income, transfers, month),
     }
 

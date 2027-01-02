@@ -5,6 +5,7 @@ import { BASE } from '@/lib/api'
 
 const NAV = [
   { href: '/', icon: '📊', label: 'Overview' },
+  { href: '/card', icon: '💳', label: 'Credit card' },
   { href: '/statements', icon: '📄', label: 'Statements' },
   { href: '/expenses', icon: '📋', label: 'Expenses' },
   { href: '/wallet', icon: '👛', label: 'Wallet' },

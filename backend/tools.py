@@ -18,7 +18,7 @@ import statement_parser
 from db import get_db, insert, row_to_dict, sql, update
 from models import Category, Expense, Income, InsuranceClaim, InsurancePolicy, Subscription, Wallet
 from payees import apply_remembered, expense_key, norm, remember
-from routers import (categories, dashboard, expenses, income, insurance, overview, statements, subscriptions, wallets)
+from routers import (card, categories, dashboard, expenses, income, insurance, overview, statements, subscriptions, wallets)
 from routers.statements import fallback_category
 
 SHOWN = 60  # rows given to a model; the rest is a count and a total
@@ -168,6 +168,17 @@ def round_summary(month: Optional[Month] = None) -> dict:
             "by_type": [{k: t[k] for k in ("type", "amount", "previous")} for t in o["by_type"]], "card_bill": bill,
             "installments": [{k: i[k] for k in ("label", "monthly", "remaining_months", "remaining_amount", "ends", "status")}
                              for i in o["installments"]]}
+
+
+@reads
+def card_round(month: Optional[Month] = None) -> dict:
+    """The credit card: what to pay on the pay day (the day after the round closes), what it is made of, and whether earlier rounds were paid. Without a month: the round to pay next. source "messages" means it is worked out from the bank's SMS, not printed on a bill."""
+    c = card.get_card(month, None)
+    chosen = next(r for r in c["rounds"] if r["round"] == c["round"])
+    return {"summary": f"Looked at the card round {c['round']}: {_baht(chosen['total'])} to pay on {chosen['pay_on']}",
+            "chosen": chosen, "purchase_count": len(c["lines"]), "spent_at_the_same_day_of_the_round_before": c["previous_same_day"],
+            "maybe_left_from_rounds_before_and_not_in_the_total": c["maybe_left"],
+            "rounds": [{k: r[k] for k in ("round", "pay_on", "total", "paid", "paid_on", "status", "source")} for r in c["rounds"]]}
 
 
 @reads

@@ -74,6 +74,11 @@ export interface SubscriptionCandidate {
   billing_cycle: 'monthly' | 'yearly'
   /** An existing subscription with the same payee and price. */
   subscription_id: string | null
+  on_card: boolean
+  /** The last expected charge did not come, although it would have been seen. */
+  ended: boolean
+  /** Seen for the first time, and the next charge is not due yet. */
+  new: boolean
   charges: Pick<Expense, 'id' | 'date' | 'amount'>[]
 }
 
@@ -188,6 +193,8 @@ export interface CardReader {
   messages?: number | null
   purchases?: number | null
   added?: number | null
+  /** About the card, but in a form that the app does not know. */
+  unread?: number | null
 }
 
 export type RowKind = 'expense' | 'income' | 'transfer'
@@ -267,6 +274,55 @@ export interface Bill {
   total_due: number
   minimum_due: number | null
   paid: number | null
+}
+
+/** One round of the credit card. Without a bill it is worked out from the bank's SMS. */
+export interface CardRound {
+  round: string
+  start: string
+  end: string
+  /** The day after the round closes. */
+  pay_on: string
+  days_to_pay: number
+  source: 'bill' | 'messages'
+  purchases: number
+  installments: number
+  carried_over: number
+  charges: number
+  total: number
+  paid: number | null
+  paid_on: string | null
+  bank_reaches_pay_day: boolean
+  status: Bill['status'] | 'open' | 'covered' | 'short'
+  /** The bank's own last day, from the bill. */
+  due_date: string | null
+  minimum_due: number | null
+}
+
+export interface CardLine {
+  id: string
+  date: string
+  description: string
+  amount: number
+  /** null = from before the first statement, so it was never sorted. */
+  type: string | null
+  line_type: string
+  subscription: string | null
+  in_books: boolean
+  on_bill: boolean
+}
+
+export interface CardView {
+  round: string
+  /** Newest first. */
+  rounds: CardRound[]
+  lines: CardLine[]
+  previous_same_day: number | null
+  installments: Installment[]
+  /** The rounds right before look paid less than their SMS show. Not in the total. */
+  maybe_left: number
+  /** SMS about the card that the app could not read. */
+  unread_messages: number
 }
 
 export interface Installment {

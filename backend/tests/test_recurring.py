@@ -35,14 +35,14 @@ def statement(client):
     return add
 
 
-def candidates(client):
-    resp = client.get("/api/subscriptions/candidates")
+def candidates(client, today=None):
+    resp = client.get("/api/subscriptions/candidates", params={"today": today} if today else {})
     assert resp.status_code == 200, resp.text
     return resp.json()
 
 
-def confirm(client, *found, **fields):
-    return client.post("/api/subscriptions/candidates/apply", json={"choices": [
+def confirm(client, *found, today=None, **fields):
+    return client.post("/api/subscriptions/candidates/apply", params={"today": today} if today else {}, json={"choices": [
         {"expense_ids": [c["id"] for c in f["charges"]], "name": f["name"]} | fields for f in found]})
 
 
@@ -120,12 +120,12 @@ def test_r18_a_price_change_beside_another_subscription_of_the_same_payee(client
 def test_r18_confirming_creates_the_subscription_and_tags_its_expenses(client, pay):
     ids = pay("FLIXBOX", ("2026-10-05", 199), ("2026-11-05", 199), ("2026-12-06", 219))
     other = pay("LUNCH", ("2026-12-06", 80))
-    (found,) = candidates(client)
+    (found,) = candidates(client, today="2027-02-01")
     assert confirm(client, found, name="Flixbox family").json() == {"ok": True, "subscriptions": 1, "expenses": 3}
     sub = only(client)
     assert (sub["name"], sub["amount"], sub["billing_cycle"], sub["billing_day"]) == ("Flixbox family", 219, "monthly", 5)
     assert tags(client) == {i: sub["id"] for i in ids} | {other[0]: None}
-    assert candidates(client) == [], "it is not proposed again"
+    assert candidates(client, today="2027-02-01") == [], "it is not proposed again"
 
 
 def test_r18_a_yearly_subscription_gets_its_next_renewal(client, pay):
@@ -207,7 +207,7 @@ def test_r18_a_charge_close_to_the_edge_of_the_statement_is_not_called_missed(cl
 def test_r18_a_charge_that_is_not_due_yet_and_a_paused_subscription_are_not_missed(client, pay, statement):
     card = statement("2026-08-19", "2026-12-18")
     pay("FLIXBOX", ("2026-09-05", 199), ("2026-10-05", 199), statement=card)
-    confirm(client, *candidates(client))
+    confirm(client, *candidates(client), today="2026-11-07")
     sub = only(client, today="2026-11-07")
     assert sub["history"]["missed"] == []
     assert only(client, today="2026-11-20")["history"]["missed"] == ["2026-11-05"]

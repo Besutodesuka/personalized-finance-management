@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
+   "revision": "af23982e19f1bde3ad9d2b9c6310fbc3aac91b58",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -42,15 +42,21 @@
    "col": 0,
    "type": "database",
    "icon": "database",
-   "label": "untagged expenses",
-   "sublabel": "Source: no fee, refund",
+   "label": "untagged charges",
+   "sublabel": "Expenses, older card SMS",
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 63,
-     "end_line": 64
+     "line": 33,
+     "end_line": 35
+    },
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 86,
+     "end_line": 87
     }
-   ]
+   ],
+   "detail": "Card purchases from before the first statement count here too. Fees and refunds do not."
   },
   {
    "id": "payee",
@@ -84,7 +90,7 @@
      "end_line": 61
     }
    ],
-   "detail": "`find` looks at dates and prices only. No AI, no database."
+   "detail": "`find` looks at dates and prices only. No AI, no database. A first charge in the category Subscriptions is listed as too new to tell."
   },
   {
    "id": "tick",
@@ -113,8 +119,8 @@
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 101,
-     "end_line": 120
+     "line": 134,
+     "end_line": 155
     }
    ],
    "detail": "`confirm_subscriptions` searches again first. A changed list is refused with 409."
@@ -130,8 +136,8 @@
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 47,
-     "end_line": 57
+     "line": 59,
+     "end_line": 70
     }
    ]
   },
@@ -146,8 +152,8 @@
    "sources": [
     {
      "path": "backend/recurring.py",
-     "line": 64,
-     "end_line": 93
+     "line": 69,
+     "end_line": 98
     }
    ],
    "detail": "`history` calls a date missed only when a statement covers it."
@@ -163,8 +169,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 64,
-     "end_line": 64
+     "line": 87,
+     "end_line": 87
     }
    ]
   },
@@ -177,8 +183,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 67,
-     "end_line": 67
+     "line": 90,
+     "end_line": 90
     }
    ]
   },
@@ -191,8 +197,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 94,
-     "end_line": 97
+     "line": 127,
+     "end_line": 130
     }
    ]
   },
@@ -219,8 +225,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 89,
-     "end_line": 89
+     "line": 74,
+     "end_line": 74
     }
    ]
   }
@@ -238,7 +244,7 @@
    "dot": "emerald",
    "title": "To change it",
    "items": [
-    "Another rhythm, such as every three months: MONTHS, TOLERANCE and LONGEST_GAP in recurring.py, then every place that names billing_cycle: subscriptions.py, subscriptions/page.tsx, budget/page.tsx and Cycle in tools.py.",
+    "Another rhythm, such as every three months: MONTHS, TOLERANCE and LONGEST_GAP in recurring.py, then every place that names billing_cycle: subscriptions.py, dashboard.py, subscriptions/page.tsx, MonthPanels.tsx and Cycle in tools.py.",
     "Another reason to leave a charge out: _candidates() in subscriptions.py."
    ]
   },

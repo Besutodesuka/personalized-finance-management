@@ -26,8 +26,9 @@ Currency: **THB (฿)**.
 | **Wallet** | Today's spend, the totals, daily average and charts of a month, and each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it. Passing a limit shows a notice and blocks nothing |
 | **Master Wallet** | What your account held before the first bank statement, plus money in, minus money out of every item in the app. It changes only when you upload a statement, or add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
+| **Credit card** | What to pay on the day after the round closes, from the bill, or from the bank's SMS while there is no bill. Every round with when it was paid, its purchases, installments and possible subscriptions |
 | **Card messages** | Credit card purchases from the bank's SMS, read from Messages on this Mac every 5 minutes. When the card bill is imported, its lines take their place |
-| **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
+| **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses and card purchases, with total paid, price changes and missed charges |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
 | **Export** | One-click CSV (expenses) and JSON (full data) |
 
@@ -93,7 +94,7 @@ expense/
 │   └── tests/                # pytest suite
 └── frontend/
     └── src/
-        ├── app/              # pages: overview, statements, expenses, wallet,
+        ├── app/              # pages: overview, card, statements, expenses, wallet,
         │                     #   subscriptions, insurance
         ├── components/       # ChatPanel, ExpenseForm, StatementReview, ...
         └── lib/              # api client, types, utils, screen (what the page tells the chat)
@@ -134,9 +135,9 @@ The Mac can read the SMS of Bangkok Bank from Messages and add each card purchas
 
 1. Open **Statements** and press **Connect iMessage**. It needs the Xcode command line tools (`xcode-select --install`).
 2. System Settings opens on the Mac. Turn on **Expense Card Messages** under Full Disk Access. The page notices it by itself.
-3. No SMS found? On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. On the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
+3. No SMS found? For the old ones, turn on Messages in iCloud on both, with the same Apple Account. On the iPhone: Settings > your name > iCloud > Messages > Use on this iPhone. On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. For the new ones, on the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
 
-The reader is a small program of its own. It asks Messages for one sender and passes on only the messages that say a card was used, to the app on this Mac. The app starts it every 5 minutes, and nothing runs while the app is off. Messages from before your first statement are left out. **Disconnect** stops it; the expenses stay.
+The reader is a small program of its own. It asks Messages for one sender and passes on only the messages that say a card was used, to the app on this Mac. The app starts it every 5 minutes, and nothing runs while the app is off. Purchases from before your first statement are not in the monthly totals: they are on the **Credit card** page and help to find subscriptions. **Disconnect** stops it; the expenses stay.
 
 ---
 
@@ -236,6 +237,7 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 | `wallets` | Budget envelopes — `name, budget, color, icon` |
 | `categories` | `name, wallet_id, spend_type, budget` (an optional monthly limit) |
 | `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id`, `slip_ref`, `card_last4` (from an SMS) |
+| `older_card_purchases` | Card purchases from an SMS dated before the first statement: `card_last4, date, amount, description, subscription_id` |
 | `subscriptions` | `name, amount, billing_day, billing_cycle, renewal_date, wallet_id, active` |
 | `income` | Money in: `date, amount, description, source, statement_id, for_month` (the month a salary counts for) |
 | `transfers` | Money that moved but was not spent: `purpose` is `own_account` / `card_payment` / `savings` / `investment` |
@@ -264,6 +266,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |
 | `POST` | `/expenses/slip` | Read a photo of a payment slip; saves nothing |
+| `GET` | `/card?round=YYYY-MM` | One card round: to pay, paid, purchases; and the list of all rounds |
 | `GET` `DELETE` | `/card-reader` | What the reader of the bank's SMS found last; stop it |
 | `POST` | `/card-reader/connect` `/check` | Turn the reader on; read the SMS now |
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
@@ -292,6 +295,7 @@ categories, and what the open page shows: its title, filters and at most 60 rows
 | Page | Reads | Changes |
 |------|-------|---------|
 | Overview | `round_summary` | |
+| Credit card | `card_round` | |
 | Statements | `list_statements` | |
 | Expenses | `find_expenses` | `add_expense`, `edit_expense`, `set_category`, `set_payee_category`, `mark_as_transfer`, `mark_as_expense` |
 | Income and transfers | `list_income_and_transfers` | `add_income`, `edit_income` |

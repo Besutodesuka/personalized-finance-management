@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
+   "revision": "af23982e19f1bde3ad9d2b9c6310fbc3aac91b58",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -53,8 +53,8 @@
    "sources": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 89,
-     "end_line": 89
+     "line": 92,
+     "end_line": 92
     }
    ]
   },
@@ -69,8 +69,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 88,
-     "end_line": 103
+     "line": 100,
+     "end_line": 115
     },
     {
      "path": "backend/card_reader.py",
@@ -124,8 +124,8 @@
    "sources": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 20,
-     "end_line": 23
+     "line": 21,
+     "end_line": 24
     }
    ]
   },
@@ -163,8 +163,8 @@
    "sources": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 81,
-     "end_line": 81
+     "line": 83,
+     "end_line": 83
     }
    ]
   },
@@ -179,8 +179,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 113,
-     "end_line": 120
+     "line": 125,
+     "end_line": 132
     }
    ]
   },
@@ -195,8 +195,8 @@
    "sources": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 59,
-     "end_line": 59
+     "line": 60,
+     "end_line": 60
     }
    ]
   },
@@ -211,8 +211,8 @@
    "sources": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 70,
-     "end_line": 70
+     "line": 71,
+     "end_line": 71
     }
    ]
   }
@@ -227,8 +227,8 @@
    "citations": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 38,
-     "end_line": 38
+     "line": 39,
+     "end_line": 39
     }
    ]
   },
@@ -255,8 +255,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 101,
-     "end_line": 102
+     "line": 113,
+     "end_line": 114
     }
    ]
   },
@@ -269,8 +269,8 @@
    "citations": [
     {
      "path": "frontend/src/components/CardMessages.tsx",
-     "line": 20,
-     "end_line": 23
+     "line": 21,
+     "end_line": 24
     }
    ]
   },
@@ -283,8 +283,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 73,
-     "end_line": 73
+     "line": 81,
+     "end_line": 81
     }
    ]
   },
@@ -297,8 +297,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 82,
-     "end_line": 82
+     "line": 93,
+     "end_line": 93
     }
    ]
   },
@@ -310,8 +310,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 113,
-     "end_line": 120
+     "line": 125,
+     "end_line": 132
     }
    ]
   },

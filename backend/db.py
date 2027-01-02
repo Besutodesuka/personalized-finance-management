@@ -131,9 +131,18 @@ def init_db():
                 expense_id TEXT,
                 statement_id TEXT            -- the bill that took its place
             );
+            CREATE TABLE IF NOT EXISTS older_card_purchases (  -- SMS from before the first statement: not in the books
+                id TEXT PRIMARY KEY,         -- the ref of the message
+                card_last4 TEXT NOT NULL,
+                date TEXT NOT NULL,
+                amount REAL NOT NULL,
+                description TEXT NOT NULL,
+                subscription_id TEXT
+            );
             CREATE TABLE IF NOT EXISTS card_reader (  -- one row while the owner lets the app read the bank's SMS
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 state TEXT NOT NULL,         -- ok|no_access|no_messages|failed
+                unread INTEGER,              -- messages about the card in a form that is not known
                 read_at TEXT,                -- the last read that worked, and what it found
                 messages INTEGER,
                 purchases INTEGER,
@@ -321,6 +330,7 @@ def migrate_schema():
                                  "installment_no": "INTEGER", "installment_total": "INTEGER",
                                  "subscription_id": "TEXT", "slip_ref": "TEXT", "card_last4": "TEXT"})
         add_columns("subscriptions", {"payee_key": "TEXT"})
+        add_columns("card_reader", {"unread": "INTEGER"})
         add_columns("income", {"statement_id": "TEXT", "for_month": "TEXT"})
         # Only when the column is new, so a category the owner deletes stays deleted.
         if add_columns("categories", {"spend_type": "TEXT"}):

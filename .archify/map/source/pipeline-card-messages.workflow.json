@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "34e10fca1aec6bad3b3fb7601af4c746c32db1fd",
+   "revision": "af23982e19f1bde3ad9d2b9c6310fbc3aac91b58",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -52,8 +52,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 113,
-     "end_line": 120
+     "line": 125,
+     "end_line": 132
     }
    ],
    "detail": "Nothing runs while the app is off. Each read takes all messages again."
@@ -102,13 +102,13 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 40,
-     "end_line": 42
+     "line": 43,
+     "end_line": 48
     },
     {
      "path": "backend/card_messages.py",
-     "line": 12,
-     "end_line": 20
+     "line": 13,
+     "end_line": 21
     }
    ]
   },
@@ -123,8 +123,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 49,
-     "end_line": 51
+     "line": 56,
+     "end_line": 58
     }
    ]
   },
@@ -155,8 +155,8 @@
    "sources": [
     {
      "path": "backend/card_messages.py",
-     "line": 23,
-     "end_line": 40
+     "line": 48,
+     "end_line": 65
     }
    ],
    "detail": "The first part of an installment matches the full price. The category goes along."
@@ -172,8 +172,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 52,
-     "end_line": 52
+     "line": 59,
+     "end_line": 59
     }
    ]
   },
@@ -222,15 +222,33 @@
    "col": 3,
    "type": "security",
    "icon": "stop",
-   "label": "Skipped",
-   "sublabel": "Seen, or before the books",
+   "label": "Kept apart",
+   "sublabel": "Before the first statement",
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 40,
-     "end_line": 42
+     "line": 43,
+     "end_line": 48
     }
-   ]
+   ],
+   "detail": "Not in the monthly totals. The Credit card page and the search for subscriptions use them."
+  },
+  {
+   "id": "page",
+   "lane": "app",
+   "col": 5,
+   "type": "frontend",
+   "icon": "calendar",
+   "label": "Credit card page",
+   "sublabel": "What to pay on the 19th",
+   "sources": [
+    {
+     "path": "backend/routers/card.py",
+     "line": 27,
+     "end_line": 105
+    }
+   ],
+   "detail": "One round closes on the 18th. The bill takes the place of the SMS when it is imported."
   }
  ],
  "edges": [
@@ -285,8 +303,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 45,
-     "end_line": 45
+     "line": 52,
+     "end_line": 52
     }
    ]
   },
@@ -299,8 +317,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 52,
-     "end_line": 52
+     "line": 59,
+     "end_line": 59
     }
    ]
   },
@@ -327,6 +345,19 @@
      "path": "backend/routers/statements.py",
      "line": 365,
      "end_line": 365
+    }
+   ]
+  },
+  {
+   "id": "c12",
+   "from": "expense",
+   "to": "page",
+   "label": "by round",
+   "citations": [
+    {
+     "path": "backend/routers/card.py",
+     "line": 40,
+     "end_line": 40
     }
    ]
   },
@@ -364,14 +395,14 @@
    "id": "c11",
    "from": "new",
    "to": "known",
-   "label": "no",
+   "label": "too old",
    "role": "error",
    "variant": "security",
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 40,
-     "end_line": 42
+     "line": 43,
+     "end_line": 48
     }
    ]
   }
@@ -398,6 +429,7 @@
    "title": "Watch out",
    "items": [
     "A refund or a cancelled purchase has another text. It has not been seen yet and is left out.",
+    "A card message in a form the app does not know is counted, and the page says so.",
     "The master wallet does not change: the card is paid later, from the bank account."
    ]
   }
