@@ -7,6 +7,7 @@ import { baht, choices, fmt, monthName, shortDate } from '@/lib/utils'
 import CardTag from '@/components/CardTag'
 import Modal from '@/components/Modal'
 import SubscriptionFinder from '@/components/SubscriptionFinder'
+import SubscriptionTrend, { chargedByMonth } from '@/components/SubscriptionTrend'
 
 function daysUntil(dateStr: string | null): number | null {
   if (!dateStr) return null
@@ -56,6 +57,7 @@ export default function SubscriptionsPage() {
   useScreen({
     page: 'subscriptions',
     title: 'Subscriptions',
+    totals: Object.fromEntries(chargedByMonth(subs).finished.map((m) => [`charged_in_${m.month}`, m.amount])),
     rows: subs.map((s) => ({
       id: s.id, name: s.name, amount: s.amount, cycle: s.billing_cycle, active: s.active ? 'yes' : 'no', category: categoryOf(s),
       ...(s.on_card && { paid_by: 'credit card' }),
@@ -147,6 +149,8 @@ export default function SubscriptionsPage() {
           </div>
         ))}
       </div>
+
+      <SubscriptionTrend subs={subs} />
 
       <div className="card">
         {subs.length === 0 ? (

@@ -21,14 +21,14 @@ Currency: **THB (฿)**.
 
 | Area | What you get |
 |------|--------------|
-| **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, a pie chart of the spending by category, spending by type and by day against the month before, and where the salary went |
+| **Overview** | One month at a time, with the card round that closes in it: cash flow, what was paid by credit card, the bill and how it was paid, carried-over debt, interest, installments, pie charts of the spending by category and by mobile banking or credit card, spending by type and by day against the month before, and where the salary went |
 | **Statements** | Upload a Krungthai account or Bangkok Bank credit card PDF, watch the rows being read, check them, then add them. Duplicates are left out |
 | **Wallet** | Today's spend, the totals, daily average and charts of a month, and each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet, in baht or as a percent of your salary, and, if you want, for one category. The limit of the whole month is your salary. **Choose categories** on a wallet says which ones belong to it. Passing a limit shows a notice and blocks nothing |
 | **Master Wallet** | What your account held before the first bank statement, plus money in, minus money out of every item in the app. It changes only when you upload a statement, or add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
 | **Credit card** | What to pay on the day after the round closes, from the bill, or from the bank's SMS while there is no bill. Every round with when it was paid, its purchases, installments and possible subscriptions |
 | **Card messages** | Credit card purchases from the bank's SMS, read from Messages on this Mac every 5 minutes. When the card bill is imported, its lines take their place |
-| **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses and card purchases, with total paid, price changes and missed charges. Each has a category, which its charges follow, and a tag when the credit card pays it |
+| **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses and card purchases, with total paid, price changes and missed charges, and a line of what they cost in each month. Each has a category, which its charges follow, and a tag when the credit card pays it |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
 | **Export** | One-click CSV (expenses) and JSON (full data) |
 

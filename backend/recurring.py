@@ -89,10 +89,14 @@ def history(cycle: str, charges: list[dict], covered, today: str, active: bool) 
         around = [(due + timedelta(days=d)).isoformat() for d in (-TOLERANCE[cycle], 0, TOLERANCE[cycle])]
         seen = all(covered(source, day) for source in sources for day in around)
         (missed if seen else no_statement).append(due.isoformat())
+    by_month = Counter()
+    for c in charges:
+        by_month[c["date"][:7]] += c["amount"]
     last = charges[-1] if charges else {"date": None, "amount": None}
     return {
         "total_paid": round(sum(c["amount"] for c in charges), 2), "count": len(charges),
         "last_date": last["date"], "last_amount": last["amount"],
         "price_changes": [{"date": b["date"], "from": a["amount"], "to": b["amount"]}
                           for a, b in zip(charges, charges[1:]) if a["amount"] != b["amount"]],
+        "by_month": {m: round(a, 2) for m, a in by_month.items()},
         "missed": missed, "no_statement": no_statement}

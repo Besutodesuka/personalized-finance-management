@@ -218,7 +218,13 @@ def test_r18_a_charge_that_is_not_due_yet_and_a_paused_subscription_are_not_miss
 def test_r18_a_subscription_without_charges_has_an_empty_history(client, category_id):
     client.post("/api/subscriptions", json={"name": "Typed by hand", "amount": 10, "category_id": category_id})
     assert only(client)["history"] == {"total_paid": 0, "count": 0, "last_date": None, "last_amount": None,
-                                       "price_changes": [], "missed": [], "no_statement": []}
+                                       "price_changes": [], "by_month": {}, "missed": [], "no_statement": []}
+
+
+def test_r45_what_was_charged_in_each_month(client, pay):
+    pay("FLIXBOX", ("2026-09-30", 199), ("2026-10-31", 199), ("2026-12-01", 219), ("2026-12-31", 219))
+    confirm(client, *candidates(client, today="2027-01-10"), today="2027-01-10")
+    assert only(client, today="2027-01-10")["history"]["by_month"] == {"2026-09": 199, "2026-10": 199, "2026-12": 438}
 
 
 def test_r18_the_31st_is_expected_on_the_last_day_of_a_short_month(client, pay):

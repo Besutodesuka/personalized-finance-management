@@ -3,10 +3,10 @@ import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import BillPanel from '@/components/overview/BillPanel'
 import CashFlowPanel from '@/components/overview/CashFlowPanel'
-import CategoryPie from '@/components/overview/CategoryPie'
 import InstallmentPanel from '@/components/overview/InstallmentPanel'
 import PacePanel from '@/components/overview/PacePanel'
 import SalaryPanel from '@/components/overview/SalaryPanel'
+import SpendingPie from '@/components/overview/SpendingPie'
 import TypePanel from '@/components/overview/TypePanel'
 import { api } from '@/lib/api'
 import { useScreen } from '@/lib/screen'
@@ -92,7 +92,12 @@ export default function OverviewPage() {
       </header>
       <CashFlowPanel flow={data.cash_flow} month={data.round} />
       <BillPanel bills={data.bills} round={data.round} onPick={load} />
-      <CategoryPie items={data.by_category} />
+      <SpendingPie title="Spending by category" items={data.by_category.map((c) => ({ name: c.category, amount: c.amount }))} />
+      <SpendingPie title="Mobile banking and credit card" items={[
+        { name: 'Mobile banking', amount: data.by_payment.mobile_banking },
+        { name: 'Credit card', amount: data.by_payment.credit_card },
+        { name: 'Added by hand', amount: data.by_payment.by_hand },
+      ]} />
       <TypePanel types={data.by_type} compare={compare} />
       <PacePanel data={data} />
       <InstallmentPanel plans={data.installments} onChange={() => load(data.round)} />

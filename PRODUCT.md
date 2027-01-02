@@ -104,6 +104,8 @@ Outcome and constraints only, no design.
 | R41 | On the Wallet page, the monthly limit is the salary of the owner, not the sum of the limits of the wallets. | `[CONFIRMED]` the salary; `[DRAFT]` the details below | Owner, 2027-01-02: "monthly limit is my salary" |
 | R42 | Each wallet has its share of the budget in percent. | `[CONFIRMED]` the need; `[DRAFT]` that it is a percent of the salary, below | Owner, 2027-01-02 |
 | R43 | The overview has a pie chart of the spending by category. | `[CONFIRMED]` | Owner, 2027-01-02 |
+| R44 | The overview has a pie chart of the spending by mobile banking and by credit card. | `[CONFIRMED]` the chart; `[DRAFT]` what counts as mobile banking, below | Owner, 2027-01-02: "pie chart of mobile banking and creditcard" |
+| R45 | The Subscriptions page has a line of what the subscriptions cost in each month, so the owner sees whether it goes up. | `[CONFIRMED]` the line; `[DRAFT]` what it counts, below | Owner, 2027-01-02: "line graph of spending in monthly in subscription to see if it is up" |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -163,6 +165,13 @@ How the category of a subscription works (R39 and R40, `[DRAFT]`):
 - A subscription is tagged "Credit card" when its last charge was paid by card. Without a charge the app does not know it.
 - The premium of an insurance policy is a subscription in the category Insurance.
 
+How the line of the subscriptions works (R45, `[DRAFT]`):
+
+- It adds up the charges that are marked as a subscription, in the calendar month of their date, with those from before the first statement (R37). A yearly charge counts in full in its month. A paused subscription keeps its past charges.
+- It has the last twelve finished months. The running month is not on the line, because its charges are still coming and it would always look like a drop. It is written below the line.
+- The heading compares the last finished month with the one before it.
+- A month without a charge is 0. When a charge was due there and no statement covers that day, the page names the month as incomplete.
+
 How the monthly limit works (R41 and R42, `[DRAFT]`):
 
 - The limit of a month is the salary that counts for it (R27). Until that salary is in the books, the newest one before it stands in, and the page says which month it is from. Without any salary, the limit is the sum of the limits of the wallets, as before.
@@ -170,6 +179,8 @@ How the monthly limit works (R41 and R42, `[DRAFT]`):
 - The page says how much of the salary the limits of the wallets take together. Nothing is blocked when it is more than all of it (R24).
 
 How the pie chart works (R43, `[DRAFT]`): it uses the same spending as the overview (R8). The seven largest categories have a slice each, and the rest is one slice, "Other", that can be opened as a list. Every slice has its amount and percent beside it. A category that got more back than it cost has no slice.
+
+How the second pie chart works (R44, `[DRAFT]`): it splits the same spending by how it was paid. Credit card: everything with the card label (R30). Mobile banking: every row of a bank statement, and every payment slip whose code was read (R25). What is left was typed by hand or added in the chat; it is a third slice, "Added by hand", because the app does not know how it was paid. A part without spending has no slice.
 
 **Acceptance criteria for the first slice:**
 
@@ -260,12 +271,16 @@ How the pie chart works (R43, `[DRAFT]`): it uses the same spending as the overv
 | R39 | A database from before this rule | Each subscription gets the category that most of its charges have, or Subscriptions. No expense changes |
 | R40 | A card purchase is confirmed as a subscription | It is still in its round on the Credit card page and in the amount to pay, with the tag "Subscription" |
 | R40 | That subscription on the Subscriptions page | It has the tag "Credit card" |
+| R45 | Flixbox costs 199 baht in October and 219 in November, and today is 10 December | The line has October and November, and the heading says that November was 20 baht more |
+| R45 | 219 baht is charged on 5 December, and today is 10 December | Below the line: 219 baht so far in December |
 | R41 | A salary of 50,000 baht counts for the month, and the limits of the wallets add up to 20,000 | The monthly limit is 50,000. The page says that the wallets take 40% of it |
 | R41 | The salary of January is not in the books yet, the one of December is | The limit is the salary of December, and the page says so |
 | R42 | A wallet has 20% and the salary is 50,000 baht | Its limit is 10,000 baht. With a salary of 60,000 it is 12,000 |
 | R42 | A wallet has a limit of 5,000 baht | The page shows that this is 10% of a salary of 50,000 |
 | R43 | A month with spending in nine categories | Seven slices, and "Other" with two |
 | R43 | A refund is larger than the spending in its category | That category has no slice |
+| R44 | A card purchase, a row of a bank statement, a payment slip and an expense typed by hand | The card purchase is "Credit card", the next two are "Mobile banking", the last one is "Added by hand". Together they are the spending of the month |
+| R44 | A month without anything typed by hand | Two slices |
 
 **Acceptance criteria for chat, tools and budget (R19 to R24, R38):**
 
@@ -426,3 +441,4 @@ How the pie chart works (R43, `[DRAFT]`): it uses the same spending as the overv
 | 2027-01-01 | Added R36, a page for the credit card that follows the payment rule, and R37, subscriptions found in the card purchases from the SMS. Purchases from before the first statement are now kept for these two. |
 | 2027-01-02 | Added R38: an answer in the chat no longer stops when the phone loses its connection. Before, it was cancelled. |
 | 2027-01-02 | Added R39 and R40, the category and the credit card tag of a subscription; R41 and R42, the salary as the monthly limit and the percent of each wallet; and R43, the pie chart on the overview. |
+| 2027-01-02 | Added R44, the pie chart of mobile banking and credit card, and R45, the line of the subscriptions. |

@@ -86,6 +86,12 @@ def _sources(statements: list, month: str) -> list[dict]:
     return out
 
 
+def _paid_by(e: dict) -> str:
+    if e["on_card"]:
+        return "credit_card"
+    return "mobile_banking" if e["doc_type"] == "bank" or e["slip_ref"] else "by_hand"
+
+
 def card_bills(statements: list, expenses: list, transfers: list, upto: str) -> list[dict]:
     """The card bill of each round, and what happened to it."""
     cards = [s for s in statements if s["doc_type"] == "credit_card"]
@@ -256,9 +262,10 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
              "previous": previous_line[d] if d < len(previous_line) else None}
             for d in range(max(days, previous_days))]
 
-    per_category = defaultdict(float)
+    per_category, paid_by = defaultdict(float), dict.fromkeys(("mobile_banking", "credit_card", "by_hand"), 0.0)
     for e in mine:
         per_category[e["category"]] += e["amount"]
+        paid_by[_paid_by(e)] += e["amount"]
     now_by, then_by, shops = defaultdict(float), defaultdict(float), defaultdict(lambda: defaultdict(float))
     for e in mine:
         now_by[e["spend_type"]] += e["amount"]
@@ -278,6 +285,7 @@ def get_overview(month: Optional[str] = Query(None, alias="round", pattern=r"^\d
         "previous_spent": _total(before), "previous_same_day": _total(comparable),
         "pace": pace, "by_type": sorted(by_type, key=lambda t: -t["amount"]),
         "by_category": [{"category": c, "amount": round(a, 2)} for c, a in sorted(per_category.items(), key=lambda x: -x[1])],
+        "by_payment": {k: round(a, 2) for k, a in paid_by.items()},
         "sources": sources, "previous_sources": previous_sources,
         "previous_missing": [s["doc_type"] for s in previous_sources if not s["covered_days"]],
         "cash_flow": [f for f in cash_flow(expenses, income, transfers) if f["month"] <= month][-HISTORY:],
