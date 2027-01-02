@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
+   "revision": "9e0e72612e153433de782251d38517e2118b8008",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -47,13 +47,13 @@
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 33,
-     "end_line": 35
+     "line": 34,
+     "end_line": 36
     },
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 86,
-     "end_line": 87
+     "line": 106,
+     "end_line": 107
     }
    ],
    "detail": "Card purchases from before the first statement count here too. Fees and refunds do not."
@@ -103,8 +103,8 @@
    "sources": [
     {
      "path": "frontend/src/components/SubscriptionFinder.tsx",
-     "line": 29,
-     "end_line": 29
+     "line": 32,
+     "end_line": 32
     }
    ]
   },
@@ -119,11 +119,11 @@
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 134,
-     "end_line": 155
+     "line": 155,
+     "end_line": 182
     }
    ],
-   "detail": "`confirm_subscriptions` searches again first. A changed list is refused with 409."
+   "detail": "`confirm_subscriptions` searches again first. A changed list is refused with 409. `_take_charges_along` moves the charges to the category of the subscription, except those you put elsewhere."
   },
   {
    "id": "import",
@@ -132,14 +132,20 @@
    "type": "backend",
    "icon": "doc",
    "label": "matching_subscription()",
-   "sublabel": "Next PDF tags itself",
+   "sublabel": "Next PDF or SMS tags itself",
    "sources": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 59,
-     "end_line": 70
+     "line": 76,
+     "end_line": 87
+    },
+    {
+     "path": "backend/routers/subscriptions.py",
+     "line": 90,
+     "end_line": 92
     }
-   ]
+   ],
+   "detail": "`category_of` gives the next charge the category of its subscription."
   },
   {
    "id": "history",
@@ -169,8 +175,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 87,
-     "end_line": 87
+     "line": 107,
+     "end_line": 107
     }
    ]
   },
@@ -183,8 +189,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 90,
-     "end_line": 90
+     "line": 110,
+     "end_line": 110
     }
    ]
   },
@@ -197,8 +203,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 127,
-     "end_line": 130
+     "line": 148,
+     "end_line": 151
     }
    ]
   },
@@ -211,8 +217,8 @@
    "citations": [
     {
      "path": "frontend/src/components/SubscriptionFinder.tsx",
-     "line": 29,
-     "end_line": 29
+     "line": 32,
+     "end_line": 32
     }
    ]
   },
@@ -225,8 +231,8 @@
    "citations": [
     {
      "path": "backend/routers/subscriptions.py",
-     "line": 74,
-     "end_line": 74
+     "line": 96,
+     "end_line": 96
     }
    ]
   }

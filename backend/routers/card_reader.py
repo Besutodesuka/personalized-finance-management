@@ -14,7 +14,7 @@ from db import get_db, insert, new_id, row_to_dict, update
 from payees import apply_remembered, payee_key
 from rounds import round_of
 from routers.statements import fallback_category
-from routers.subscriptions import matching_subscription
+from routers.subscriptions import category_of, matching_subscription
 
 EVERY = 300  # seconds
 _one_at_a_time = Lock()
@@ -55,11 +55,10 @@ def add_purchases(conn, text: str) -> int:
         row = found | {"direction": "debit", "kind": "expense", "category_id": None, "matched_by": None}
         apply_remembered(conn, [row], set(categories))
         statement_parser.apply_rules([row], list(categories.values()))
-        category = categories.get(row["category_id"]) or fallback_category(conn)
+        sub_id = kept["subscription_id"] if kept else matching_subscription(conn, payee_key(row), found["date"], found["amount"])
+        category = categories.get(category_of(conn, sub_id)) or categories.get(row["category_id"]) or fallback_category(conn)
         insert(conn, "expenses", found | {
-            "id": seen["expense_id"], "category_id": category["id"], "wallet_id": category["wallet_id"],
-            "subscription_id": kept["subscription_id"] if kept else matching_subscription(
-                conn, payee_key(row), found["date"], found["amount"])})
+            "id": seen["expense_id"], "category_id": category["id"], "wallet_id": category["wallet_id"], "subscription_id": sub_id})
         added += 1
     return added
 

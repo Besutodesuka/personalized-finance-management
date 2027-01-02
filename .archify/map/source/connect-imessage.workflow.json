@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "141aa53bb8732d0fe5d41491e4a980286d336b7e",
+   "revision": "9e0e72612e153433de782251d38517e2118b8008",
    "link_mode": "local-only"
   },
   "parentHref": "index.html"
@@ -69,8 +69,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 100,
-     "end_line": 115
+     "line": 99,
+     "end_line": 114
     },
     {
      "path": "backend/card_reader.py",
@@ -179,8 +179,8 @@
    "sources": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 125,
-     "end_line": 132
+     "line": 124,
+     "end_line": 131
     }
    ]
   },
@@ -255,8 +255,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 113,
-     "end_line": 114
+     "line": 112,
+     "end_line": 113
     }
    ]
   },
@@ -283,8 +283,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 81,
-     "end_line": 81
+     "line": 80,
+     "end_line": 80
     }
    ]
   },
@@ -297,8 +297,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 93,
-     "end_line": 93
+     "line": 92,
+     "end_line": 92
     }
    ]
   },
@@ -310,8 +310,8 @@
    "citations": [
     {
      "path": "backend/routers/card_reader.py",
-     "line": 125,
-     "end_line": 132
+     "line": 124,
+     "end_line": 131
     }
    ]
   },

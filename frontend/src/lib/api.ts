@@ -8,6 +8,8 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const { detail } = JSON.parse(text)
       if (typeof detail === 'string') message = detail
+      // A value that is not allowed: one entry for each field.
+      if (Array.isArray(detail)) message = detail.map((d) => d.msg).join('. ')
     } catch {
       // not JSON: show the raw text
     }

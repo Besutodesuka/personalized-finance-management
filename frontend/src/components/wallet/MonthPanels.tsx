@@ -2,7 +2,7 @@
 import { Doughnut, Bar } from 'react-chartjs-2'
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from 'chart.js'
 import { Category, Dashboard, Wallet } from '@/lib/types'
-import { baht, today } from '@/lib/utils'
+import { baht, monthName, today } from '@/lib/utils'
 import { TAGS } from '@/components/ExpenseForm'
 import CardTag from '@/components/CardTag'
 import WalletTag from '@/components/WalletTag'
@@ -26,16 +26,22 @@ export function MonthSummary({ d, onAdd }: { d: Dashboard; onAdd: () => void }) 
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {[
-          { label: 'All monthly limits', value: baht(d.total_budget), cls: '' },
+          {
+            label: 'Monthly limit', value: baht(d.total_budget), cls: '',
+            note: !d.salary_month ? 'All wallet limits together. It becomes your salary when one is in the app.'
+              : `${d.salary_month === d.month ? 'Your salary' : `Your salary of ${monthName(d.salary_month)}, until the one of ${monthName(d.month)} is in the app`}. `
+                + `The wallets take ${Math.round((d.wallet_limits / d.total_budget) * 100)}% of it.`,
+          },
           { label: 'Spent', value: baht(d.total_spent), cls: 'text-red-600' },
           { label: 'Remaining', value: baht(d.total_remaining), cls: d.total_remaining >= 0 ? 'text-emerald-600' : 'text-red-600' },
           { label: 'Daily average', value: baht(d.daily_average), cls: '' },
           { label: 'Subscriptions', value: baht(d.subscription_total), cls: 'text-amber-600' },
           { label: 'Unexpected', value: `${d.unexpected_count} events`, cls: '' },
-        ].map(({ label, value, cls }) => (
+        ].map(({ label, value, cls, note }) => (
           <div key={label} className="stat-card">
             <div className="text-sm text-gray-600">{label}</div>
             <div className={`mt-1 text-xl font-bold ${cls}`}>{value}</div>
+            {note && <p className="mt-1 text-xs text-gray-600">{note}</p>}
           </div>
         ))}
       </div>
@@ -102,9 +108,9 @@ export function MonthDetails({ d, wallets, categories }: { d: Dashboard; wallets
           {d.active_subscriptions.length ? d.active_subscriptions.map((s) => (
             <div key={s.id} className="list-item">
               <div>
-                <div className="text-sm font-medium">{s.name}</div>
+                <div className="text-sm font-medium">{s.name}{s.on_card && <CardTag />}</div>
                 <div className="mt-0.5 text-xs text-gray-600">
-                  {s.billing_cycle === 'yearly' ? 'Yearly' : `Day ${s.billing_day}`} · {walletTag(s.wallet_id)}
+                  {s.billing_cycle === 'yearly' ? 'Yearly' : `Day ${s.billing_day}`} · {categories.find((c) => c.id === s.category_id)?.name ?? 'No category'}
                 </div>
               </div>
               <div className="text-sm font-semibold">{baht(s.amount)}{s.billing_cycle === 'yearly' ? '/yr' : ''}</div>

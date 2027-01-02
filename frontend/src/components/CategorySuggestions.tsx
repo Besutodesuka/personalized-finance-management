@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { Category, CategorySuggestion, SuggestionList } from '@/lib/types'
-import { baht, PURPOSES, shortDate } from '@/lib/utils'
+import { baht, choices, PURPOSES, shortDate } from '@/lib/utils'
 
 const REASONS = { remembered: 'Same as last time', rule: 'Known shop name', ai: 'Suggested by the local AI' }
 
@@ -37,7 +37,6 @@ export default function CategorySuggestions({ found, categories, onDone, onCance
   const chosen = items.filter((s) => answerOf(s) && !unticked[s.payee])
   const leaving = chosen.filter((s) => answerOf(s).startsWith('transfer:')).reduce((sum, s) => sum + s.total, 0)
   const count = chosen.reduce((sum, s) => sum + s.expenses.length, 0)
-  const options = categories.filter((c) => c.name.toLowerCase() !== 'uncategorized').sort((a, b) => a.name.localeCompare(b.name))
 
   const save = async () => {
     setBusy(true)
@@ -105,7 +104,7 @@ export default function CategorySuggestions({ found, categories, onDone, onCance
                       }}>
                 <option value="">Leave uncategorized</option>
                 <optgroup label="Spending">
-                  {options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {choices(categories).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </optgroup>
                 <optgroup label="Moved, not spent">
                   {Object.entries(PURPOSES).map(([k, v]) => <option key={k} value={`transfer:${k}`}>{v}</option>)}

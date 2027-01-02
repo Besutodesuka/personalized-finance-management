@@ -14,7 +14,7 @@ def samples():
     e, other = expense(), expense("Netflix", 419, "Subscriptions")
     t = add("transfers", date="2026-12-20", amount=500, direction="debit", description="Mum", purpose="own_account")
     i = add("income", date="2026-12-25", amount=100, description="Refund", source="refund")
-    s = add("subscriptions", name="Netflix", amount=419, wallet_id=category("Subscriptions")["wallet_id"])
+    s = add("subscriptions", name="Netflix", amount=419, category_id=category("Subscriptions")["id"])
     p = add("insurance_policies", type="health", insurer="AIA", premium=9000, subscription_id=s)
     return {
         "add_expense": {"amount": 85, "description": "Coffee", "category_name": "Cafe"},

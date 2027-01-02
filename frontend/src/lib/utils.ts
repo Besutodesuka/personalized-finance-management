@@ -1,3 +1,9 @@
+import { Category } from './types'
+
+/** The categories to choose from, by name. */
+export const choices = (categories: Category[]) =>
+  categories.filter((c) => c.name.toLowerCase() !== 'uncategorized').sort((a, b) => a.name.localeCompare(b.name))
+
 export const fmt = (n: number) =>
   (n ?? 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
 

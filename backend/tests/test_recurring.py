@@ -134,8 +134,8 @@ def test_r18_a_yearly_subscription_gets_its_next_renewal(client, pay):
     assert only(client)["renewal_date"] == "2027-06-14"
 
 
-def test_r18_linking_to_a_subscription_the_owner_already_has(client, pay, wallet_id):
-    mine = client.post("/api/subscriptions", json={"name": "My insurance", "amount": 1200, "wallet_id": wallet_id}).json()
+def test_r18_linking_to_a_subscription_the_owner_already_has(client, pay, category_id):
+    mine = client.post("/api/subscriptions", json={"name": "My insurance", "amount": 1200, "category_id": category_id}).json()
     ids = pay("SAFE LIFE PCL", ("2026-10-05", 1200), ("2026-11-05", 1200))
     confirm(client, *candidates(client), subscription_id=mine["id"])
     assert only(client)["name"] == "My insurance"
@@ -215,8 +215,8 @@ def test_r18_a_charge_that_is_not_due_yet_and_a_paused_subscription_are_not_miss
     assert only(client, today="2026-11-20")["history"]["missed"] == []
 
 
-def test_r18_a_subscription_without_charges_has_an_empty_history(client, wallet_id):
-    client.post("/api/subscriptions", json={"name": "Typed by hand", "amount": 10, "wallet_id": wallet_id})
+def test_r18_a_subscription_without_charges_has_an_empty_history(client, category_id):
+    client.post("/api/subscriptions", json={"name": "Typed by hand", "amount": 10, "category_id": category_id})
     assert only(client)["history"] == {"total_paid": 0, "count": 0, "last_date": None, "last_amount": None,
                                        "price_changes": [], "missed": [], "no_statement": []}
 
@@ -283,15 +283,15 @@ def test_r18_editing_an_expense_or_its_subscription_keeps_the_tag(client, pay):
     assert only(client)["payee_key"] == "debit:flixbox"
 
 
-def test_r18_the_budget_page_counts_a_twelfth_of_a_yearly_price(client, wallet_id):
+def test_r18_the_budget_page_counts_a_twelfth_of_a_yearly_price(client, category_id):
     for cycle, amount in (("monthly", 100), ("yearly", 1200)):
-        client.post("/api/subscriptions", json={"name": cycle, "amount": amount, "billing_cycle": cycle, "wallet_id": wallet_id})
+        client.post("/api/subscriptions", json={"name": cycle, "amount": amount, "billing_cycle": cycle, "category_id": category_id})
     assert client.get("/api/dashboard").json()["subscription_total"] == 200
 
 
-def test_r18_an_older_database_gains_the_columns_and_keeps_every_row(client, pay, wallet_id):
+def test_r18_an_older_database_gains_the_columns_and_keeps_every_row(client, pay, category_id):
     pay("FLIXBOX", ("2026-10-05", 199), ("2026-11-05", 199))
-    client.post("/api/subscriptions", json={"name": "Old", "amount": 10, "wallet_id": wallet_id})
+    client.post("/api/subscriptions", json={"name": "Old", "amount": 10, "category_id": category_id})
     with get_db() as conn:
         conn.execute("ALTER TABLE expenses DROP COLUMN subscription_id")
         conn.execute("ALTER TABLE subscriptions DROP COLUMN payee_key")

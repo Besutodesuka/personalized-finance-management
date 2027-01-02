@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 class Wallet(BaseModel):
     name: str
     budget: float
+    budget_percent: Optional[float] = Field(None, gt=0, le=100)  # of the salary; takes the place of `budget`
     color: str = "#6366f1"
     icon: str = "💰"
 
@@ -41,7 +42,7 @@ class Subscription(BaseModel):
     billing_day: int = 1
     billing_cycle: str = "monthly"  # 'monthly' | 'yearly'
     renewal_date: Optional[str] = None  # YYYY-MM-DD, used for yearly
-    wallet_id: str
+    category_id: Optional[str] = None
     active: bool = True
 
 
@@ -60,9 +61,6 @@ class InsurancePolicy(BaseModel):
     tax_deductible_amount: Optional[float] = None
     document_path: Optional[str] = None
     notes: Optional[str] = None
-    # Wallet to charge the auto-created subscription to. Optional; defaults to
-    # the first wallet. Stored on the subscription, not on the policy itself.
-    wallet_id: Optional[str] = None
     active: bool = True
 
 

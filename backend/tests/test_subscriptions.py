@@ -1,13 +1,13 @@
 """Tests for the subscriptions router (/api/subscriptions)."""
 
 
-def test_create_monthly_subscription_defaults(client, wallet_id):
+def test_create_monthly_subscription_defaults(client, category_id):
     resp = client.post(
         "/api/subscriptions",
         json={
             "name": "Spotify",
             "amount": 9.99,
-            "wallet_id": wallet_id,
+            "category_id": category_id,
             "billing_day": 15,
         },
     )
@@ -22,13 +22,13 @@ def test_create_monthly_subscription_defaults(client, wallet_id):
     assert sub["active"] is True
 
 
-def test_create_yearly_subscription_with_renewal_date(client, wallet_id):
+def test_create_yearly_subscription_with_renewal_date(client, category_id):
     resp = client.post(
         "/api/subscriptions",
         json={
             "name": "Amazon Prime",
             "amount": 139.0,
-            "wallet_id": wallet_id,
+            "category_id": category_id,
             "billing_cycle": "yearly",
             "renewal_date": "2026-12-01",
         },
@@ -39,10 +39,10 @@ def test_create_yearly_subscription_with_renewal_date(client, wallet_id):
     assert sub["renewal_date"] == "2026-12-01"
 
 
-def test_created_subscription_appears_in_list(client, wallet_id):
+def test_created_subscription_appears_in_list(client, category_id):
     created = client.post(
         "/api/subscriptions",
-        json={"name": "Netflix", "amount": 19.99, "wallet_id": wallet_id},
+        json={"name": "Netflix", "amount": 19.99, "category_id": category_id},
     ).json()
 
     resp = client.get("/api/subscriptions")
@@ -53,16 +53,16 @@ def test_created_subscription_appears_in_list(client, wallet_id):
     assert created["id"] in ids
 
 
-def test_update_subscription_amount_and_pause(client, wallet_id):
+def test_update_subscription_amount_and_pause(client, category_id):
     created = client.post(
         "/api/subscriptions",
-        json={"name": "Disney+", "amount": 11.99, "wallet_id": wallet_id},
+        json={"name": "Disney+", "amount": 11.99, "category_id": category_id},
     ).json()
 
     update_body = {
         "name": "Disney+",
         "amount": 13.99,
-        "wallet_id": wallet_id,
+        "category_id": category_id,
         "billing_day": created["billing_day"],
         "billing_cycle": created["billing_cycle"],
         "renewal_date": created["renewal_date"],
@@ -82,13 +82,13 @@ def test_update_subscription_amount_and_pause(client, wallet_id):
     assert isinstance(fetched["active"], bool)
 
 
-def test_update_yearly_renewal_date(client, wallet_id):
+def test_update_yearly_renewal_date(client, category_id):
     created = client.post(
         "/api/subscriptions",
         json={
             "name": "iCloud+",
             "amount": 99.0,
-            "wallet_id": wallet_id,
+            "category_id": category_id,
             "billing_cycle": "yearly",
             "renewal_date": "2026-01-01",
         },
@@ -97,7 +97,7 @@ def test_update_yearly_renewal_date(client, wallet_id):
     update_body = {
         "name": "iCloud+",
         "amount": 99.0,
-        "wallet_id": wallet_id,
+        "category_id": category_id,
         "billing_day": created["billing_day"],
         "billing_cycle": "yearly",
         "renewal_date": "2027-03-15",
@@ -112,18 +112,18 @@ def test_update_yearly_renewal_date(client, wallet_id):
     assert fetched["renewal_date"] == "2027-03-15"
 
 
-def test_update_nonexistent_subscription_returns_404(client, wallet_id):
+def test_update_nonexistent_subscription_returns_404(client, category_id):
     resp = client.put(
         "/api/subscriptions/does-not-exist",
-        json={"name": "Ghost", "amount": 1.0, "wallet_id": wallet_id},
+        json={"name": "Ghost", "amount": 1.0, "category_id": category_id},
     )
     assert resp.status_code == 404
 
 
-def test_delete_removes_subscription(client, wallet_id):
+def test_delete_removes_subscription(client, category_id):
     created = client.post(
         "/api/subscriptions",
-        json={"name": "HBO Max", "amount": 15.99, "wallet_id": wallet_id},
+        json={"name": "HBO Max", "amount": 15.99, "category_id": category_id},
     ).json()
 
     resp = client.delete(f"/api/subscriptions/{created['id']}")
@@ -135,17 +135,17 @@ def test_delete_removes_subscription(client, wallet_id):
     assert created["id"] not in ids
 
 
-def test_active_field_is_json_bool(client, wallet_id):
+def test_active_field_is_json_bool(client, category_id):
     active_sub = client.post(
         "/api/subscriptions",
-        json={"name": "Active", "amount": 1.0, "wallet_id": wallet_id, "active": True},
+        json={"name": "Active", "amount": 1.0, "category_id": category_id, "active": True},
     ).json()
     assert active_sub["active"] is True
     assert isinstance(active_sub["active"], bool)
 
     paused_sub = client.post(
         "/api/subscriptions",
-        json={"name": "Paused", "amount": 1.0, "wallet_id": wallet_id, "active": False},
+        json={"name": "Paused", "amount": 1.0, "category_id": category_id, "active": False},
     ).json()
     assert paused_sub["active"] is False
     assert isinstance(paused_sub["active"], bool)

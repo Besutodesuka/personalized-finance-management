@@ -245,3 +245,66 @@ def test_r33_the_daily_average_of_this_month_counts_the_days_so_far(client, cats
     today = date.today()
     spend(client, cats["Cafe"], 10 * today.day, date=today.isoformat())
     assert client.get("/api/dashboard").json()["daily_average"] == 10
+
+
+# --- R41, R42: the salary is the limit of the month, and a wallet can have a percent of it ---
+
+def earn(client, day, amount, **more):
+    assert client.post("/api/income", json={
+        "date": day, "amount": amount, "description": "Salary", "source": "salary"} | more).status_code == 200
+
+
+def limits(client, month=MONTH):
+    d = client.get(f"/api/dashboard?month={month}").json()
+    return d | {"by_name": {w["wallet"]["name"]: (w["budget"], w["share"]) for w in d["wallet_breakdown"]}}
+
+
+def give(client, name, **change):
+    wallet = next(w for w in client.get("/api/wallets").json() if w["name"] == name)
+    return client.put(f"/api/wallets/{wallet['id']}", json=wallet | change)
+
+
+def test_r41_the_limit_of_the_month_is_the_salary(client, cats):
+    earn(client, "2026-11-30", 50000)  # late in November, so it counts for December
+    earn(client, "2026-12-10", 999, source="refund")
+    spend(client, cats["Cafe"], 1000)
+    d = limits(client)
+    assert (d["total_budget"], d["total_remaining"], d["salary_month"]) == (50000, 49000, "2026-12")
+    assert d["wallet_limits"] == sum(w["budget"] for w in client.get("/api/wallets").json())
+
+
+def test_r41_the_last_salary_stands_in_until_the_new_one_is_in_the_books(client):
+    earn(client, "2026-11-30", 50000)
+    assert [limits(client, "2027-01")[k] for k in ("total_budget", "salary_month")] == [50000, "2026-12"]
+    earn(client, "2026-12-31", 60000)
+    assert [limits(client, "2027-01")[k] for k in ("total_budget", "salary_month")] == [60000, "2027-01"]
+    assert limits(client)["total_budget"] == 50000
+
+
+def test_r41_without_a_salary_the_limits_of_the_wallets_count(client):
+    earn(client, "2026-12-31", 60000)  # counts for January, so December has none
+    d = limits(client)
+    assert (d["total_budget"], d["salary_month"]) == (d["wallet_limits"], None)
+    assert {share for _, share in d["by_name"].values()} == {None}
+
+
+def test_r42_a_percent_follows_the_salary_and_an_amount_stays(client):
+    earn(client, "2026-11-30", 50000)
+    earn(client, "2026-12-31", 60000)
+    assert give(client, "Relax", budget=0, budget_percent=20).status_code == 200
+    give(client, "Travelling", budget=5000)
+    december, january = limits(client)["by_name"], limits(client, "2027-01")["by_name"]
+    assert (december["Relax"], january["Relax"]) == ((10000, 20), (12000, 20))
+    assert (december["Travelling"], january["Travelling"]) == ((5000, 10), (5000, 8.3))
+
+
+def test_r42_a_passed_percent_is_named(client, cats):
+    earn(client, "2026-11-30", 1000)
+    give(client, "Relax", budget=0, budget_percent=10)
+    spend(client, cats["Cafe"], 130)
+    assert [(o["name"], o["budget"], o["over"]) for o in limits(client)["over_limit"]] == [("Relax", 100, 30)]
+
+
+@pytest.mark.parametrize("percent", [0, -5, 101])
+def test_r42_a_percent_is_above_0_and_at_most_100(client, percent):
+    assert give(client, "Relax", budget_percent=percent).status_code == 422

@@ -51,7 +51,8 @@ def test_a_reading_tool_changes_nothing(client, tool):
     ("add_category", {"name": "Pets", "wallet_name": "Nowhere"}),
     ("rename_category", {"category_name": "Spaceships", "new_name": "x"}),
     ("set_limit", {"name": "Spaceships", "monthly_limit": 1}),
-    ("add_subscription", {"name": "x", "amount": 1, "wallet_name": "Nowhere"}),
+    ("add_subscription", {"name": "x", "amount": 1, "category_name": "Nowhere"}),
+    ("edit_subscription", {"subscription_id": "nope", "category_name": "Cafe"}),
     ("add_insurance_policy", {"type": "travel", "insurer": "x", "premium": 1, "tax_deductible": True}),
 ])
 def test_a_wrong_id_or_name_is_explained_and_changes_nothing(client, tool, args):
@@ -174,6 +175,21 @@ def test_the_total_is_shared_out_exactly(client):
     assert sum(w["budget"] for w in client.get("/api/wallets").json()) == 36001
 
 
+def test_r42_the_tools_know_a_limit_in_percent(client):
+    add("income", date="2026-11-30", amount=50000, description="Salary", source="salary")
+    relax = next(w for w in client.get("/api/wallets").json() if w["name"] == "Relax")
+    client.put(f"/api/wallets/{relax['id']}", json=relax | {"budget": 0, "budget_percent": 20})
+    status = use("budget_status", month="2026-12")
+    assert status["monthly_limit"] == 50000
+    assert next(w for w in status["wallets"] if w["name"] == "Relax")["limit"] == 10000
+    use("set_total_budget", total=40000)
+    after = client.get("/api/wallets").json()
+    assert (sum(w["budget"] for w in after), {w["budget_percent"] for w in after}) == (40000, {None})
+    client.put(f"/api/wallets/{relax['id']}", json=relax | {"budget": 0, "budget_percent": 20})
+    use("set_limit", name="Relax", monthly_limit=4000)
+    assert [(w["budget"], w["budget_percent"]) for w in client.get("/api/wallets").json() if w["name"] == "Relax"] == [(4000, None)]
+
+
 def test_a_category_is_not_added_twice(client):
     assert not use("add_category", name="cafe", wallet_name="Relax")["ok"]
     assert not use("rename_category", category_name="Cafe", new_name="transport")["ok"]
@@ -183,12 +199,23 @@ def test_a_category_is_not_added_twice(client):
 
 def test_a_charge_is_tagged_and_untagged(client):
     e = expense("Netflix", 419, "Subscriptions")
-    s = add("subscriptions", name="Netflix", amount=419, wallet_id=category("Subscriptions")["wallet_id"])
+    s = add("subscriptions", name="Netflix", amount=419, category_id=category("Subscriptions")["id"])
     use("tag_subscription_charge", expense_id=e, subscription_id=s)
     assert row("expenses", e)["subscription_id"] == s
     assert use("list_subscriptions")["subscriptions"][0]["total_paid"] == 419
     use("tag_subscription_charge", expense_id=e)
     assert row("expenses", e)["subscription_id"] is None
+
+
+def test_r39_a_subscription_moves_to_another_category(client):
+    s = add("subscriptions", name="Netflix", amount=419, category_id=category("Subscriptions")["id"])
+    use("edit_subscription", subscription_id=s, category_name="Entertainment")
+    assert row("subscriptions", s)["category_id"] == category("Entertainment")["id"]
+    assert use("list_subscriptions")["subscriptions"][0]["category"] == "Entertainment"
+    use("add_subscription", name="Gym", amount=900, category_name="Fitness & Sport")
+    use("add_subscription", name="Spotify", amount=149)
+    assert {x["name"]: x["category"] for x in use("list_subscriptions")["subscriptions"]} == {
+        "Netflix": "Entertainment", "Gym": "Fitness & Sport", "Spotify": "Subscriptions"}
 
 
 # --- MCP clients ---

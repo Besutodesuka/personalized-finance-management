@@ -388,3 +388,18 @@ def test_r12_says_when_only_one_kind_of_statement_was_uploaded(client, book):
     sid = book.bank("2026-12-18")
     book.spend("2026-12-10", 100, sid=sid, line_type=None)
     assert {s["doc_type"]: s["covered_days"] for s in view(client, "2026-12")["sources"]}["credit_card"] == 0
+
+
+# --- R43: spending by category ---
+
+def test_r43_every_category_with_its_spending(client, book):
+    bill = book.card("2026-12-18", due=300)
+    book.spend("2026-11-25", 300, "Dining Out", bill)
+    book.spend("2026-12-05", 50, "Cafe")
+    book.spend("2026-12-06", 20, "Cafe")
+    book.spend("2026-12-07", -90, "Shopping", line_type="refund")
+    with get_db() as conn:
+        conn.execute("UPDATE expenses SET category_id='deleted' WHERE amount=20")
+    assert view(client, "2026-12")["by_category"] == [
+        {"category": "Dining Out", "amount": 300}, {"category": "Cafe", "amount": 50},
+        {"category": "Uncategorized", "amount": 20}, {"category": "Shopping", "amount": -90}]

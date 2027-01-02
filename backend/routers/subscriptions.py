@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 import card_messages
 import recurring
-from db import get_db, insert, new_id, row_to_dict, update
+from db import get_db, insert, new_id, row_to_dict, update, usual_category
 from models import Subscription
 from payees import expense_key
 from rounds import bounds
@@ -24,6 +24,7 @@ class Confirmed(BaseModel):
     expense_ids: list[str]
     name: str
     subscription_id: Optional[str] = None  # an existing one to link to, instead of a new one
+    category_id: Optional[str] = None  # of a new one; without it, the one that was suggested
 
 
 class Confirmation(BaseModel):
@@ -33,6 +34,22 @@ class Confirmation(BaseModel):
 def _charges(conn) -> list[dict]:
     """Every saved expense, and the card purchases from before the first statement, in date order."""
     return sorted([*map(dict, conn.execute(CHARGES)), *card_messages.older(conn)], key=lambda e: (e["date"], e["id"]))
+
+
+def _on_card(charge: dict) -> bool:
+    return bool(charge["card_last4"]) or charge["doc_type"] == "credit_card"
+
+
+def _check_category(conn, category_id: Optional[str]) -> None:
+    if category_id and not conn.execute("SELECT 1 FROM categories WHERE id=?", (category_id,)).fetchone():
+        raise HTTPException(400, "That category no longer exists. Nothing was saved.")
+
+
+def _take_charges_along(conn, sub_id: str, old: Optional[str], new: Optional[str]) -> None:
+    """A charge that the owner put in another category than the subscription's stays there."""
+    conn.execute("UPDATE expenses SET category_id=c.id, wallet_id=c.wallet_id FROM categories c WHERE c.id=? "
+                 "AND subscription_id=? AND (category_id=? OR category_id NOT IN "
+                 "(SELECT id FROM categories WHERE lower(name) <> 'uncategorized'))", (new, sub_id, old))
 
 
 def _source(row) -> Optional[tuple]:
@@ -70,6 +87,11 @@ def matching_subscription(conn, key: str, day: str, amount: float) -> Optional[s
     return min(fits)[1] if fits else None
 
 
+def category_of(conn, sub_id: Optional[str]) -> Optional[str]:
+    found = conn.execute("SELECT category_id FROM subscriptions WHERE id=?", (sub_id,)).fetchone()
+    return found and found["category_id"]
+
+
 def _history(cycle: str, charges: list[dict], covered, today: str, active: bool) -> dict:
     return recurring.history(cycle, [{"date": c["date"], "amount": c["amount"], "source": _source(c)} for c in charges],
                              covered, today, active)
@@ -77,10 +99,8 @@ def _history(cycle: str, charges: list[dict], covered, today: str, active: bool)
 
 def _candidates(conn, today: str) -> list[dict]:
     covered = _coverage(conn)
-    # An older card purchase is in no wallet yet.
-    usual = conn.execute("SELECT w.id FROM wallets w LEFT JOIN categories c ON c.wallet_id = w.id "
-                         "ORDER BY lower(c.name)='subscriptions' DESC LIMIT 1").fetchone()
-    services = {c["id"] for c in conn.execute("SELECT id FROM categories WHERE lower(name)='subscriptions'")}
+    usual = usual_category(conn)
+    sorted_ones = {c["id"] for c in conn.execute("SELECT id FROM categories WHERE lower(name) <> 'uncategorized'")}
     payees = defaultdict(list)
     for e in _charges(conn):
         if e["subscription_id"] is None and e["amount"] > 0 and e["line_type"] in (None, "purchase"):
@@ -91,15 +111,15 @@ def _candidates(conn, today: str) -> list[dict]:
         known = {c["id"] for _, charges in repeated for c in charges}
         first: dict[float, list] = defaultdict(list)  # an app store bills several under one name
         for e in expenses:
-            if e["id"] not in known and e["category_id"] in services and recurring.still_due(e, today):
+            if e["id"] not in known and usual and e["category_id"] == usual and recurring.still_due(e, today):
                 first[e["amount"]].append(e)
         for cycle, charges, new in [*((*r, False) for r in repeated), *(("monthly", c, True) for c in first.values())]:
             last = charges[-1]
             found.append({
                 "payee_key": key, "name": last["description"], "billing_cycle": cycle, "amount": last["amount"],
                 "billing_day": mode(int(c["date"][8:]) for c in reversed(charges)),
-                "wallet_id": last["wallet_id"] or (usual and usual["id"]),
-                "on_card": any(c["card_last4"] or c["doc_type"] == "credit_card" for c in charges),
+                "category_id": last["category_id"] if last["category_id"] in sorted_ones else usual,
+                "on_card": any(map(_on_card, charges)),
                 "new": new,
                 "ended": any(day > last["date"] for day in _history(cycle, charges, covered, today, True)["missed"]),
                 "renewal_date": recurring.step(last["date"], cycle, 1).isoformat() if cycle == "yearly" else None,
@@ -119,7 +139,8 @@ def get_subscriptions(today: Optional[date] = None):
             if e["subscription_id"]:
                 charges[e["subscription_id"]].append(e)
         subs = [row_to_dict(r) for r in conn.execute("SELECT * FROM subscriptions")]
-    return [s | {"history": _history(s["billing_cycle"], charges[s["id"]], covered, now, s["active"])}
+    return [s | {"on_card": bool(charges[s["id"]]) and _on_card(charges[s["id"]][-1]),  # how it is paid now
+                 "history": _history(s["billing_cycle"], charges[s["id"]], covered, now, s["active"])}
             for s in subs]
 
 
@@ -142,15 +163,21 @@ def confirm_subscriptions(body: Confirmation, today: Optional[date] = None):
                 raise HTTPException(409, "Your expenses changed since this list was made. Nothing was saved. Search again.")
             sub_id = choice.subscription_id or new_id()
             if choice.subscription_id:
-                if not update(conn, "subscriptions", sub_id, {"payee_key": candidate["payee_key"]}):
+                old = None
+                linked = update(conn, "subscriptions", sub_id, {"payee_key": candidate["payee_key"]})
+                if not linked:
                     raise HTTPException(400, "The subscription to link to no longer exists. Nothing was saved.")
+                category_id = linked["category_id"]
             else:
+                old, category_id = candidate["category_id"], choice.category_id or candidate["category_id"]
+                _check_category(conn, category_id)
                 insert(conn, "subscriptions", {"id": sub_id, "name": choice.name.strip() or candidate["name"],
-                                                "active": int(not candidate["ended"])} | {
-                    k: candidate[k] for k in ("amount", "billing_day", "billing_cycle", "renewal_date", "wallet_id", "payee_key")})
+                                                "category_id": category_id, "active": int(not candidate["ended"])} | {
+                    k: candidate[k] for k in ("amount", "billing_day", "billing_cycle", "renewal_date", "payee_key")})
             for e in candidate["charges"]:
                 for table in ("expenses", "older_card_purchases"):  # an id is in one of them
                     update(conn, table, e["id"], {"subscription_id": sub_id})
+            _take_charges_along(conn, sub_id, old, category_id)
             tagged += len(candidate["charges"])
     return {"ok": True, "subscriptions": len(body.choices), "expenses": tagged}
 
@@ -159,6 +186,7 @@ def confirm_subscriptions(body: Confirmation, today: Optional[date] = None):
 def create_subscription(sub: Subscription):
     item = {"id": new_id(), **sub.model_dump()}
     with get_db() as conn:
+        _check_category(conn, sub.category_id)
         insert(conn, "subscriptions", item)
     return item
 
@@ -166,9 +194,14 @@ def create_subscription(sub: Subscription):
 @router.put("/{sub_id}")
 def update_subscription(sub_id: str, sub: Subscription):
     with get_db() as conn:
-        r = update(conn, "subscriptions", sub_id, sub.model_dump())
-    if not r:
-        raise HTTPException(404, "Subscription not found")
+        old = conn.execute("SELECT * FROM subscriptions WHERE id=?", (sub_id,)).fetchone()
+        if not old:
+            raise HTTPException(404, "Subscription not found")
+        # Only what was sent: a page that was open during an update does not know every field.
+        r = update(conn, "subscriptions", sub_id, sub.model_dump(exclude_unset=True))
+        if r["category_id"] != old["category_id"]:
+            _check_category(conn, r["category_id"])
+            _take_charges_along(conn, sub_id, old["category_id"], r["category_id"])
     return row_to_dict(r)
 
 
