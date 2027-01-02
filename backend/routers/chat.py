@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime
 
@@ -20,6 +21,10 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 CONTEXT_TOKEN_LIMIT = 8000
 # After compaction, keep this many recent tokens verbatim; older turns get summarized.
 RECENT_TOKEN_BUDGET = 4000
+# Seconds without news after which the page hears that the answer is still coming.
+QUIET = 5
+# The answers being worked out now, by conversation. They go on when the page that asked is gone.
+_answering: dict[str, asyncio.Task] = {}
 NOT_RUNNING = "The local model is not running. Start the app with ./run.sh, or with: docker compose --profile ai up"
 
 
@@ -215,7 +220,10 @@ def create_session():
 
 
 @router.delete("/sessions/{session_id}")
-def delete_session(session_id: str):
+async def delete_session(session_id: str):
+    if task := _answering.get(session_id):
+        task.cancel()
+        await asyncio.wait([task])
     with get_db() as conn:
         conn.execute("DELETE FROM chat_messages WHERE session_id=?", (session_id,))
         conn.execute("DELETE FROM chat_sessions WHERE id=?", (session_id,))
@@ -225,10 +233,11 @@ def delete_session(session_id: str):
 @router.get("/sessions/{session_id}/messages")
 def get_session_messages(session_id: str):
     """Stored conversation for display (user/assistant turns only)."""
+    running = session_id in _answering  # asked first: an answer is saved before it stops running
     with get_db() as conn:
         if not conn.execute("SELECT 1 FROM chat_sessions WHERE id=?", (session_id,)).fetchone():
             raise HTTPException(404, "Session not found")
-        return {"messages": [
+        return {"running": running, "messages": [
             {
                 "role": r["role"],
                 "content": r["content"],
@@ -343,24 +352,40 @@ async def _run_turn(client: httpx.AsyncClient, session_id: str, user_message: st
 @router.post("/stream")
 async def chat_stream(msg: ChatMessage):
     """Streaming chat — emits thinking/content deltas, tool actions, then done."""
+    if msg.session_id in _answering:
+        raise HTTPException(409, "The last question is still being answered. Ask again after that.")
     session_id = _ensure_session(msg.session_id)
+    events: asyncio.Queue[dict | None] = asyncio.Queue()
+
+    async def answer():
+        """Not part of the response, so a phone that locks or changes networks does not stop it."""
+        try:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                async for event in _run_turn(client, session_id, msg.message, msg.screen):
+                    events.put_nowait(event)
+        except httpx.ConnectError:
+            events.put_nowait({"type": "error", "message": NOT_RUNNING})
+        except Exception as e:
+            events.put_nowait({"type": "error", "message": f"AI error: {e}"})
+        finally:
+            _answering.pop(session_id, None)
+            events.put_nowait(None)
+    _answering[session_id] = asyncio.create_task(answer())
 
     async def gen():
         yield f"data: {json.dumps({'type': 'session', 'session_id': session_id})}\n\n"
-        client = httpx.AsyncClient(timeout=120.0)
-        try:
-            async for event in _run_turn(client, session_id, msg.message, msg.screen):
-                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
-        except httpx.ConnectError:
-            err = {"type": "error", "message": NOT_RUNNING}
-            yield f"data: {json.dumps(err)}\n\n"
-        except Exception as e:
-            yield f"data: {json.dumps({'type': 'error', 'message': f'AI error: {e}'})}\n\n"
-        finally:
-            await client.aclose()
+        while True:
+            try:
+                event = await asyncio.wait_for(events.get(), QUIET)
+            except asyncio.TimeoutError:
+                yield ": still working\n\n"
+                continue
+            if event is None:
+                return
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers={
-        "Cache-Control": "no-cache",
+        "Cache-Control": "no-cache, no-transform",  # Next.js would compress it, and hold it back until the end
         "X-Accel-Buffering": "no",  # disable proxy buffering so deltas flush live
     })
 

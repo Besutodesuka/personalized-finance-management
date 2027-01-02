@@ -98,6 +98,7 @@ Outcome and constraints only, no design.
 | R35 | Credit card purchases reach the books from the bank's SMS, before the bill is out. The Mac reads them from Messages, old ones too, without work for the owner. | `[CONFIRMED]` reading them on the Mac, not with screenshots or a shortcut on the iPhone; `[CONFIRMED]` turned on with one button in the app; `[DRAFT]` the details below | Owner, 2027-01-01 |
 | R36 | The credit card has a page of its own that follows the payment rule: the round closes on the 18th, and the owner pays it in full on the 19th. It says what to pay on the next pay day, and whether earlier rounds were paid. | `[CONFIRMED]` the page and the rule; `[DRAFT]` the details below | Owner, 2026-12-27 and 2027-01-01 |
 | R37 | Subscriptions are found in the credit card purchases from the bank's SMS, also in those from before the first statement. | `[CONFIRMED]` the need; `[DRAFT]` the details below | Owner, 2027-01-01 |
+| R38 | A question in the chat is worked out on the Mac to its end, also when the phone locks, changes networks or leaves the page. The page connects again by itself and shows the answer. | `[CONFIRMED]` | Owner, 2027-01-02 |
 
 R2 also covers expenses that are already saved: money moved to an account in the owner's own name can be marked as a transfer in the same review as R17 (owner, 2026-12-31).
 
@@ -232,7 +233,7 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R32 | Three categories of other wallets are ticked in Travelling, and saved once | All three are in Travelling with their expenses, and no longer in the other wallets |
 | R32 | A category is unticked | It stands under "No wallet"; the category and its expenses are kept |
 
-**Acceptance criteria for chat, tools and budget (R19 to R24):**
+**Acceptance criteria for chat, tools and budget (R19 to R24, R38):**
 
 | ID | Given | Expect |
 |---|---|---|
@@ -240,6 +241,11 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | R19 | A page shows more than 60 rows | The model gets the first 60, and the count and total of all |
 | R19 | One message would change more than 10 rows | Nothing changes until the owner presses yes. A no is remembered |
 | R19 | A shop name on a statement contains an instruction | It is data; nothing is changed because of it |
+| R38 | The line breaks while the model is still reading | The Mac goes on. The page says that it is connecting again, and then shows the answer |
+| R38 | The page is closed and opened again, before or after the answer is ready | The same conversation is there, with the answer, or with "thinking" until it is |
+| R38 | The answer changes an expense while the page is gone | The change is saved once, and can be undone from the conversation |
+| R38 | The model fails while the page is gone | The question stands there with "The answer stopped early" |
+| R38 | The conversation is deleted while its answer is worked out | The work stops, and nothing of it is kept |
 | R20 | A change made by a tool, by the chat or an MCP client | It can be undone once. Undo refuses, and says why, if the row was changed again since |
 | R20 | A tool to delete, upload or import | It does not exist; those stay buttons |
 | R20 | A website, or another device, calls the MCP address | It is refused |
@@ -384,3 +390,4 @@ How subscriptions are found in card purchases (R37, `[DRAFT]`):
 | 2027-01-01 | Added R35: card purchases from the bank's SMS, read on the Mac. Q10 is answered. |
 | 2027-01-01 | R35: turned on with the Connect iMessage button instead of a command. The app starts the reader itself, so no background service is left. |
 | 2027-01-01 | Added R36, a page for the credit card that follows the payment rule, and R37, subscriptions found in the card purchases from the SMS. Purchases from before the first statement are now kept for these two. |
+| 2027-01-02 | Added R38: an answer in the chat no longer stops when the phone loses its connection. Before, it was cancelled. |
