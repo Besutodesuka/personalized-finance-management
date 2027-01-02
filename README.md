@@ -26,6 +26,7 @@ Currency: **THB (฿)**.
 | **Wallet** | Today's spend, the totals, daily average and charts of a month, and each wallet (*Basic Survival, Travelling, Relax, Investment*) with its categories, what was spent, and a monthly limit for the wallet and, if you want, for one category. **Choose categories** on a wallet says which ones belong to it. Passing a limit shows a notice and blocks nothing |
 | **Master Wallet** | What your account held before the first bank statement, plus money in, minus money out of every item in the app. It changes only when you upload a statement, or add, edit or delete an item. Card purchases are left out, because the card payment pays them |
 | **Expenses** | Log spending by category; the wallet follows. `planned` / `unexpected` is an optional tag. Suggest categories for saved expenses. Add expenses from photos of payment slips, read on this Mac (not in Docker) |
+| **Card messages** | Credit card purchases from the bank's SMS, read from Messages on this Mac every 5 minutes. When the card bill is imported, its lines take their place |
 | **Subscriptions** | Recurring `monthly` / `yearly` bills, found in your expenses, with total paid, price changes and missed charges |
 | **AI Chat** | A panel on every page. It knows what the page shows, and can change it: "move this to Transport". Every change has an **Undo**; more than 10 rows at once wait for your yes |
 | **Export** | One-click CSV (expenses) and JSON (full data) |
@@ -127,6 +128,16 @@ tailscale serve --bg --https=8443 http://127.0.0.1:3010     # stop with: tailsca
 > The app has no login. Anyone on your tailnet who can reach this Mac can see your books.
 > Do not publish it with `tailscale funnel`.
 
+### Card purchases from the bank's SMS
+
+The Mac can read the SMS of Bangkok Bank from Messages and add each card purchase, old ones too, before the bill is out.
+
+1. The SMS must show up in Messages on the Mac. On the Mac: Messages > Settings > iMessage > Enable Messages in iCloud. On the iPhone: Settings > Apps > Messages > Text Message Forwarding, and choose the Mac.
+2. Run `./card-messages.sh install`, and turn on **Expense Card Messages** under Full Disk Access.
+3. Run `./card-messages.sh check`. It says how many messages it found.
+
+The reader is a small program of its own. It asks Messages for one sender, passes on only the messages that say a card was used, and talks only to the app on this Mac. Messages from before your first statement are left out. `./card-messages.sh uninstall` stops it.
+
 ---
 
 ## 🐳 Quick Start (Docker)
@@ -224,7 +235,7 @@ Set via `.env` (Docker) or your shell (local). All are optional with sane defaul
 |-------|---------|
 | `wallets` | Budget envelopes — `name, budget, color, icon` |
 | `categories` | `name, wallet_id, spend_type, budget` (an optional monthly limit) |
-| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id`, `slip_ref` |
+| `expenses` | `date, amount, description, category_id, wallet_id, type` (`planned` / `unexpected` / empty), `subscription_id`, `slip_ref`, `card_last4` (from an SMS) |
 | `subscriptions` | `name, amount, billing_day, billing_cycle, renewal_date, wallet_id, active` |
 | `income` | Money in: `date, amount, description, source, statement_id, for_month` (the month a salary counts for) |
 | `transfers` | Money that moved but was not spent: `purpose` is `own_account` / `card_payment` / `savings` / `investment` |
@@ -253,6 +264,7 @@ Base path: `/api`. Full interactive docs at `/docs`.
 | `GET` | `/expenses?month=YYYY-MM&wallet_id=` | List expenses (filterable) |
 | `POST` | `/expenses` · `PUT/DELETE /expenses/{id}` | Manage expenses |
 | `POST` | `/expenses/slip` | Read a photo of a payment slip; saves nothing |
+| `POST` | `/card-messages` | Save the card purchases in the text of SMS; the same ones again add nothing |
 | `POST` | `/expenses/suggestions` · `/expenses/suggestions/apply` | Suggest categories for saved expenses; save the reviewed ones |
 | `GET/POST` | `/subscriptions` · `PUT/DELETE /subscriptions/{id}` | Manage subscriptions |
 | `GET` | `/subscriptions/candidates` · `POST /subscriptions/candidates/apply` | Find recurring charges; save the confirmed ones |

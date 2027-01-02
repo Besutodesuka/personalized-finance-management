@@ -8,7 +8,7 @@
   "quality_profile": "showcase",
   "repository": {
    "url": "https://github.com/Besutodesuka/personalized-finance-management.git",
-   "revision": "73d2e5e6cb6a5ae235e8208145a39d39bd2ebfd2",
+   "revision": "0e86ea5db5b7bb776c5ed33db3808b63b66c71d8",
    "link_mode": "local-only"
   }
  },
@@ -43,8 +43,8 @@
    "sources": [
     {
      "path": "backend/main.py",
-     "line": 24,
-     "end_line": 41
+     "line": 25,
+     "end_line": 42
     }
    ]
   },
@@ -126,13 +126,13 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 271,
-     "end_line": 271
+     "line": 279,
+     "end_line": 279
     },
     {
      "path": "backend/routers/statements.py",
-     "line": 110,
-     "end_line": 116
+     "line": 114,
+     "end_line": 120
     }
    ],
    "drilldowns": [
@@ -182,8 +182,8 @@
    "sources": [
     {
      "path": "backend/db.py",
-     "line": 151,
-     "end_line": 151
+     "line": 157,
+     "end_line": 157
     }
    ],
    "drilldowns": [
@@ -205,8 +205,8 @@
    "sources": [
     {
      "path": "backend/routers/statements.py",
-     "line": 149,
-     "end_line": 179
+     "line": 153,
+     "end_line": 183
     }
    ],
    "drilldowns": [
@@ -264,8 +264,8 @@
    "citations": [
     {
      "path": "backend/main.py",
-     "line": 39,
-     "end_line": 41
+     "line": 40,
+     "end_line": 42
     }
    ]
   },
@@ -278,8 +278,8 @@
    "citations": [
     {
      "path": "backend/main.py",
-     "line": 39,
-     "end_line": 41
+     "line": 40,
+     "end_line": 42
     }
    ]
   },
@@ -291,8 +291,8 @@
    "citations": [
     {
      "path": "backend/routers/expenses.py",
-     "line": 82,
-     "end_line": 82
+     "line": 83,
+     "end_line": 83
     }
    ]
   },
@@ -304,8 +304,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 211,
-     "end_line": 211
+     "line": 219,
+     "end_line": 219
     }
    ]
   },
@@ -318,8 +318,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 190,
-     "end_line": 190
+     "line": 194,
+     "end_line": 194
     }
    ]
   },
@@ -331,8 +331,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 188,
-     "end_line": 188
+     "line": 192,
+     "end_line": 192
     }
    ]
   },
@@ -345,8 +345,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 165,
-     "end_line": 165
+     "line": 169,
+     "end_line": 169
     },
     {
      "path": "backend/statement_ai.py",
@@ -389,8 +389,8 @@
    "citations": [
     {
      "path": "backend/routers/statements.py",
-     "line": 211,
-     "end_line": 211
+     "line": 219,
+     "end_line": 219
     }
    ]
   }

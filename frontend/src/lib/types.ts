@@ -25,7 +25,7 @@ export interface Expense {
   /** Optional tag; null = none. */
   type: 'planned' | 'unexpected' | null
   subscription_id?: string | null
-  /** It comes from a credit card bill. */
+  /** It comes from a credit card bill, or from an SMS about the card. */
   on_card?: boolean
 }
 

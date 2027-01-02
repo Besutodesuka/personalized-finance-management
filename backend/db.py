@@ -123,7 +123,13 @@ def init_db():
                 installment_no INTEGER,
                 installment_total INTEGER,
                 subscription_id TEXT,        -- NULL = not a subscription charge
-                slip_ref TEXT                -- the code of the payment slip it was read from
+                slip_ref TEXT,               -- the code of the payment slip it was read from
+                card_last4 TEXT              -- the card, when it came from an SMS of the bank
+            );
+            CREATE TABLE IF NOT EXISTS card_messages (  -- each SMS counts once, also after its expense is gone
+                ref TEXT PRIMARY KEY,        -- card, day, time and amount
+                expense_id TEXT,
+                statement_id TEXT            -- the bill that took its place
             );
             CREATE TABLE IF NOT EXISTS income (
                 id TEXT PRIMARY KEY,
@@ -305,7 +311,7 @@ def migrate_schema():
 
         add_columns("expenses", {"statement_id": "TEXT", "line_type": "TEXT",
                                  "installment_no": "INTEGER", "installment_total": "INTEGER",
-                                 "subscription_id": "TEXT", "slip_ref": "TEXT"})
+                                 "subscription_id": "TEXT", "slip_ref": "TEXT", "card_last4": "TEXT"})
         add_columns("subscriptions", {"payee_key": "TEXT"})
         add_columns("income", {"statement_id": "TEXT", "for_month": "TEXT"})
         # Only when the column is new, so a category the owner deletes stays deleted.

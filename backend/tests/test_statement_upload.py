@@ -414,3 +414,15 @@ def test_r9_buddhist_years_the_ai_did_not_convert_are_converted(client, ai, clos
     ai.card["rows"] = [line("2567-02-29", "SUSHI BAR", 500)]  # a leap day only in the converted year
     d = draft(client, card_pdf())
     assert (d["period_end"], d["due_date"], d["rows"][0]["date"]) == ("2026-12-18", "2027-01-02", "2024-02-29")
+
+
+def test_r35_a_bill_line_starts_with_the_category_of_its_message(client, ai):
+    client.post("/api/card-messages", json={"text": "ท่านใช้บัตร X-1234@SUSHI BAR 500.00บ. 02/12/26 12:19 น."})
+    [saved] = client.get("/api/expenses?month=2026-12").json()
+    cafe = categories(client)["Cafe"]
+    client.put(f"/api/expenses/{saved['id']}", json=saved | {"category_id": cafe})
+    d = draft(client, card_pdf())
+    sushi = next(r for r in d["rows"] if r["description"] == "SUSHI BAR")
+    assert (sushi["category_id"], sushi["duplicate"]) == (cafe, False)
+    accept(client, d)
+    assert [e["date"] for e in client.get("/api/expenses").json() if e["description"] == "SUSHI BAR"] == ["2026-12-01"]

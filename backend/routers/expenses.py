@@ -52,7 +52,8 @@ def _real_categories(conn) -> list[dict]:
 
 @router.get("")
 def get_expenses(month: Optional[str] = None, wallet_id: Optional[str] = None):
-    query = ("SELECT *, statement_id IN (SELECT id FROM statements WHERE doc_type='credit_card') AS on_card "
+    query = ("SELECT *, card_last4 IS NOT NULL OR statement_id IN "
+             "(SELECT id FROM statements WHERE doc_type='credit_card') AS on_card "
              "FROM expenses WHERE 1=1")
     params: list = []
     if month:

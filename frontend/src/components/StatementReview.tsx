@@ -123,10 +123,11 @@ export default function StatementReview({ statement, categories, onDone, onCance
           source: d.source, edited: !g.single && !!decisions[g.key],
         }))
       })
-      const r = await api.post<{ expenses: number; income: number; transfers: number; skipped_duplicates: number }>(
+      const r = await api.post<{ expenses: number; income: number; transfers: number; skipped_duplicates: number; messages_left: number }>(
         `/statements/${statement.id}/import`, { rows })
       onDone(`Added ${r.expenses} expenses, ${r.income} income and ${r.transfers} transfers.` +
-        (r.skipped_duplicates ? ` ${r.skipped_duplicates} rows were already in your books and were skipped.` : ''))
+        (r.skipped_duplicates ? ` ${r.skipped_duplicates} rows were already in your books and were skipped.` : '') +
+        (r.messages_left ? ` ${r.messages_left} purchases from SMS of this round are not on the bill. They stay on the Expenses page.` : ''))
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
